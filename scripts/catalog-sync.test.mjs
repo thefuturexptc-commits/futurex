@@ -13,6 +13,8 @@ import { escapeHtml } from '../utils/renderProductPage.js';
 import { mergeProductReviews } from '../utils/productSchema.js';
 import { buildProductInput } from '../services/merchant-api/merchantService.js';
 import { getCatalogMrp } from '../utils/catalogPricing.js';
+import { getListingVariants, getVariantUrl } from '../utils/productOfferAvailability.js';
+import { getVariantProductId } from '../utils/merchantProductId.js';
 
 const product = {
   id: 'p_1772274359863', slug: 'tfx-pureair-3-in-1',
@@ -171,10 +173,10 @@ test('admin edits drive the initial HTML, FAQ schema, canonical redirects and Me
     ...product, seoPreviousSlugs: ['old-fan'], seoTitle: 'Updated SEO title', seoDescription: 'Updated meta description',
     searchKeywords: [' cooling & heating ', 'tower fan', 'tower fan'],
     shortDescription: 'Updated overview', warranty: 'Two-year motor warranty', useCatalogPricing: true, useCatalogTitle: true,
-    salePrice: 14000, mrp: 16000, modelNumber: 'TP-02', mpn: 'TX-123', gtin: '8901234567890',
+    salePrice: 14000, mrp: 16000, modelNumber: 'TP-02',
     faqs: [{ question: 'Can I clean the filter?', answer: 'Yes. Follow the care instructions.' }],
     colors: [{ name: 'Matte Black', stock: 3, reservedStock: 3 }],
-    variants: [{ colorName: 'Matte Black', sizes: [{ stock: 3 }] }],
+    variants: [{ colorName: 'Matte Black', mpn: 'TX-123', gtin: '4006381333931', sizes: [{ stock: 3 }] }],
   };
   const shell = '<head><meta name="keywords" content="Stale keywords"><meta property="og:description" content="Stale description"></head><div id="root"></div>';
   const html = renderProductPage(shell, edited, 'matte-black');
@@ -190,7 +192,7 @@ test('admin edits drive the initial HTML, FAQ schema, canonical redirects and Me
   assert.match(html, /Two-year motor warranty/);
   assert.equal(parse('product-faq-json-ld').mainEntity[0].acceptedAnswer.text, edited.faqs[0].answer);
   assert.equal(parse('product-json-ld').model, 'TP-02');
-  assert.equal(parse('product-json-ld').gtin, edited.gtin);
+  assert.equal(parse('product-json-ld').gtin, edited.variants[0].gtin);
   assert.equal(parse('product-json-ld').offers.price, 14000);
   assert.equal(parse('product-json-ld').offers.availability, 'https://schema.org/OutOfStock');
   assert.match(buildProductItem(edited), /<g:sale_price>14000.00 INR/);
@@ -226,6 +228,47 @@ test('saved product keywords work in metadata and storefront search', () => {
     assert.ok(productMatchesSearch(edited, 'room cooling'));
     assert.equal(productMatchesSearch(edited, 'fan room'), false);
   }
+});
+
+test('variant pages, grouped markup, and Merchant use the same saved option and preserve the colour offer ID', async () => {
+  const ring = {
+    ...product, slug: 'example-smart-ring', category: 'Smart Rings', price: 4000, mrp: 6000,
+    variants: [
+      { colorName: 'Black', material: 'Steel', images: ['/images/black.jpg'], sizes: [
+        { size: '9 - (19.1mm)', stock: 3, priceOverride: 3000, gtin: '4006381333931', mpn: 'BLACK-9' },
+        { size: '10 -(20 mm)', stock: 0, images: ['/images/black-10.jpg'], gtin: '4006381333932' },
+      ] },
+      { colorName: 'Gold', material: 'Titanium', images: ['/images/gold.jpg'], sizes: [{ size: '9', stock: 4 }] },
+    ],
+  };
+  const [black9, black10] = getListingVariants(ring);
+  assert.equal(getVariantProductId(ring, black9), getVariantProductId(ring, { slug: 'black' }));
+  assert.notEqual(getVariantProductId(ring, black9), getVariantProductId(ring, black10));
+  const shell = '<head></head><div id="root"></div>';
+  const html = renderProductPage(shell, ring, 'black', '10');
+  assert.match(html, /rel="canonical" href="https:\/\/thefuturex\.in\/product\/example-smart-ring\/black"/);
+  assert.match(html, /· Size 10/);
+  assert.match(html, /<p>Out of stock<\/p>/);
+  const schema = JSON.parse(html.match(/id="product-json-ld" type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.equal(schema['@type'], 'ProductGroup');
+  assert.deepEqual(schema.variesBy, ['color', 'size', 'material'].map((key) => 'https://schema.org/' + key));
+  assert.equal(schema.hasVariant.length, 3);
+  assert.equal(schema.hasVariant[0].offers.price, 2850);
+  assert.equal(schema.hasVariant[0].gtin, '4006381333931');
+  assert.equal(schema.hasVariant[1].gtin, undefined);
+  assert.equal(schema.hasVariant[1].image[0], 'https://thefuturex.in/images/black-10.jpg');
+  const black9Input = buildProductInput(ring, black9);
+  assert.equal(black9Input.productAttributes.itemGroupId, schema.productGroupID);
+  assert.equal(black9Input.productAttributes.link, schema.hasVariant[0].url);
+  assert.equal(black9Input.productAttributes.size, '9');
+  assert.equal(black9Input.productAttributes.salePrice.amountMicros, '2850000000');
+  const xml = await generateMerchantFeedXML([ring]);
+  const csv = await generateMerchantFeedCSV([ring]);
+  for (const variant of [black9, black10]) {
+    assert.ok(xml.includes(getVariantUrl(ring, variant)));
+    assert.ok(csv.includes(getVariantUrl(ring, variant)));
+  }
+  assert.equal(renderProductPage(shell, ring, 'black', '15'), null);
 });
 
 test('all dedicated category FAQs are visible before JavaScript and match their schema', () => {

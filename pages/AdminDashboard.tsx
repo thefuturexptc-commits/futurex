@@ -1,5 +1,6 @@
 import { getProductFaqs, normalizeProductFaqs } from '../utils/productFaqs';
 import { normalizeSeoKeywords } from '../utils/seoKeywords.js';
+import { getListingVariants, getValidGtin, getVariantSizeKey } from '../utils/productOfferAvailability.js';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RichTextEditor } from '../components/RichTextEditor';
@@ -30,12 +31,11 @@ import {
   updateOrderStatus,
   updateOrderTracking,
   updateProduct,
-  updateProductContentFields,
   updateWebsiteSettings,
   uploadFile,
 } from '../services/backend';
 import { deleteProductFromMerchant, syncAllProductsToMerchant, syncProductToMerchant } from '../services/merchantSync';
-import { OfferLead, Order, Product, ProductNotifyRequest, SiteAnalyticsEvent, User, UserPermissions } from '../types';
+import { OfferLead, Order, Product, ProductNotifyRequest, ProductVariantSize, SiteAnalyticsEvent, User, UserPermissions } from '../types';
 import { Button } from '../components/ui/Button';
 import { useTheme } from '../context/ThemeContext';
 import { ConfirmModal } from '../components/admin/common/ConfirmModal';
@@ -80,8 +80,19 @@ interface AdminVariantCard {
   variantId: string;
   color: string;
   colorHex: string;
-  sizes: Array<{ id: string; size: string; stock: number }>;
+  sizes: Array<ProductVariantSize & { id: string }>;
   priceOverride: number | null;
+  originalPrice?: number;
+  optionSlug?: string;
+  merchantDefaultSize?: string;
+  material?: string;
+  attributesColor?: string;
+  sku?: string;
+  gtin?: string;
+  mpn?: string;
+  mrp?: number;
+  reservedStock?: number;
+  sold?: number;
   images: string[];
   videoUrl: string;
   selectedVideoFile: File | null;
@@ -549,8 +560,8 @@ export const AdminDashboard: React.FC = () => {
   const handleEditProduct = (product: Product) => {
     const reservedStock = Number(product.reservedStock || 0);
     const stock = Number(product.stock || 0);
-    const basePrice = Number(product.salePrice ?? product.price ?? 0);
     const rawVariants = Array.isArray(product.variants) ? product.variants : [];
+    const listings = getListingVariants(product);
     const editingHasVariants = rawVariants.length > 0 || Boolean(product.colors?.length || product.variations?.length);
     const builtCards: AdminVariantCard[] =
       rawVariants.length > 0
@@ -558,15 +569,29 @@ export const AdminDashboard: React.FC = () => {
             variantId: `v_${index}_${Date.now()}`,
             color: String(variant.colorName || variant.color || '').trim(),
             colorHex: String(variant.colorHex || variant.hex || '#6b7280'),
+            reservedStock: product.colors?.find((color) => color.name === variant.colorName)?.reservedStock,
+            sold: product.colors?.find((color) => color.name === variant.colorName)?.sold,
             sizes:
               (variant.sizes || [])
                 .map((sizeRow) => ({
+                  ...sizeRow,
+                  merchantOfferKey: sizeRow.merchantOfferKey || listings.find((item) =>
+                    item.optionName === variant.colorName && item.sizeKey === getVariantSizeKey(sizeRow.size, product))?.offerKey,
                   id: createVariantSizeRow().id,
                   size: String(sizeRow.size || '').trim(),
                   stock: Number(sizeRow.stock || 0),
                 }))
                 .filter((sizeRow) => sizeRow.size !== '') || [],
-            priceOverride: Number(variant.price || basePrice) !== basePrice ? Number(variant.price || 0) : null,
+            priceOverride: variant.priceOverride ?? null,
+            originalPrice: variant.price,
+            optionSlug: variant.optionSlug || toProductSlug(variant.colorName || variant.color || ''),
+            merchantDefaultSize: variant.merchantDefaultSize || listings.find((item) => item.optionName === variant.colorName)?.sizeKey,
+            material: variant.material || listings.find((item) => item.optionName === variant.colorName)?.material || '',
+            attributesColor: variant.attributesColor,
+            sku: variant.sku,
+            gtin: variant.gtin || variant.barcode,
+            mpn: variant.mpn,
+            mrp: variant.mrp,
             images: variant.images || [],
             videoUrl: String(variant.videoUrl || ''),
             selectedVideoFile: null,
@@ -577,6 +602,9 @@ export const AdminDashboard: React.FC = () => {
             variantId: `v_legacy_${index}_${Date.now()}`,
             color: color.name,
             colorHex: color.hex || '#6b7280',
+            reservedStock: color.reservedStock,
+            sold: color.sold,
+            optionSlug: toProductSlug(color.name),
             sizes: [{ ...createVariantSizeRow(), size: 'Standard', stock: Number(color.stock || 0) }],
             priceOverride: null,
             images: color.images || [],
@@ -653,7 +681,7 @@ export const AdminDashboard: React.FC = () => {
   const updateSizeRow = (
     variantId: string,
     sizeId: string,
-    field: 'size' | 'stock',
+    field: 'size' | 'stock' | 'sku' | 'gtin' | 'mpn',
     value: string | number
   ) => {
     setVariantCards((prev) =>
@@ -934,6 +962,25 @@ export const AdminDashboard: React.FC = () => {
       alert(`The URL slug "${finalSlug}" is already used by another product.`);
       return;
     }
+    if (hasVariants) {
+      const optionKeys = variantCards.map((variant) => toProductSlug(variant.color));
+      const slugs = variantCards.map((variant, index) => variant.optionSlug || optionKeys[index]);
+      if (optionKeys.includes('') || new Set(optionKeys).size !== optionKeys.length || new Set(slugs).size !== slugs.length) {
+        alert('Give each colour or material option a distinct label.');
+        return;
+      }
+      for (const variant of variantCards) {
+        const keys = variant.sizes.map((row) => getVariantSizeKey(row.size, productForm)).filter(Boolean);
+        if (new Set(keys).size !== keys.length) {
+          alert(`Enter each size once for ${variant.color}.`);
+          return;
+        }
+        if ([variant, ...variant.sizes].some((item) => item.gtin?.trim() && !getValidGtin(item.gtin))) {
+          alert(`Check the GTIN for ${variant.color}. Use the manufacturer's barcode, including the check digit.`);
+          return;
+        }
+      }
+    }
     setIsUploading(true);
     try {
       const uploadedImageUrls: string[] = [];
@@ -991,8 +1038,8 @@ export const AdminDashboard: React.FC = () => {
             hex: variant.colorHex || '#6b7280',
             images: variant.images,
             stock: variant.sizes.reduce((sum, sizeRow) => sum + Number(sizeRow.stock || 0), 0),
-            reservedStock: 0,
-            sold: 0,
+            reservedStock: variant.reservedStock || 0,
+            sold: variant.sold || 0,
           }))
         : [];
 
@@ -1013,10 +1060,19 @@ export const AdminDashboard: React.FC = () => {
         ? normalizedVariantCards.map((variant) => ({
             colorName: variant.label,
             colorHex: variant.colorHex || '#6b7280',
-            price: Number(variant.priceOverride ?? productForm.salePrice ?? productForm.price ?? 0),
+            price: Number(variant.priceOverride ?? variant.originalPrice ?? productForm.salePrice ?? productForm.price ?? 0),
+            priceOverride: variant.priceOverride,
+            optionSlug: variant.optionSlug || toProductSlug(variant.label),
+            merchantDefaultSize: variant.merchantDefaultSize || '',
+            material: variant.material?.trim() || '',
+            attributesColor: variant.attributesColor?.trim() || '',
+            sku: variant.sku?.trim() || '',
+            gtin: variant.gtin?.trim() || '',
+            mpn: variant.mpn?.trim() || '',
+            ...(variant.mrp ? { mrp: variant.mrp } : {}),
             images: variant.images,
             videoUrl: variant.videoUrl,
-            sizes: variant.sizes.map((sizeRow) => ({ size: sizeRow.size, stock: Number(sizeRow.stock || 0) })),
+            sizes: variant.sizes.map(({ id: _id, ...sizeRow }) => sizeRow),
           }))
         : [];
 
@@ -1026,8 +1082,8 @@ export const AdminDashboard: React.FC = () => {
             0
           )
         : Number(productForm.stock || 0);
-      const aggregateReserved = hasVariants ? 0 : Number(productForm.reservedStock || 0);
-      const aggregateSold = hasVariants ? 0 : Number(productForm.sold || 0);
+      const aggregateReserved = Number(productForm.reservedStock || 0);
+      const aggregateSold = Number(productForm.sold || 0);
       const variantDisplayImages = hasVariants
         ? normalizedVariantCards.flatMap((variant) => variant.images).slice(0, 12)
         : finalImages;
@@ -1044,6 +1100,7 @@ export const AdminDashboard: React.FC = () => {
         .filter((slug) => slug && slug !== finalSlug);
       const productData = {
         ...productForm,
+        updatedAt: new Date().toISOString(),
         seoTitle: productForm.seoTitle?.trim() || '',
         seoDescription: productForm.seoDescription?.trim() || '',
         searchKeywords: normalizeSeoKeywords(seoKeywords),
@@ -1093,17 +1150,6 @@ export const AdminDashboard: React.FC = () => {
       let backendSyncWarning = '';
       if (isEditing && productData.id) {
         try {
-          await updateProductContentFields(savedProduct.id, {
-            description: savedProduct.description || '',
-            seoDescription: savedProduct.seoDescription || '',
-            shortDescription: savedProduct.shortDescription || '',
-            features: cleanFeatures,
-            specs: cleanSpecs,
-          });
-        } catch (syncError) {
-          backendSyncWarning = syncError instanceof Error ? syncError.message : 'Content fields backend sync failed after local save.';
-        }
-        try {
           await updateProduct(savedProduct);
         } catch (syncError) {
           const updateWarning = syncError instanceof Error ? syncError.message : 'Backend sync failed after local save.';
@@ -1120,15 +1166,15 @@ export const AdminDashboard: React.FC = () => {
       }
 
       try {
-        const merchantResult = await syncProductToMerchant(savedProduct);
-        if (merchantResult.pendingRegistration) {
+        const merchantResult = backendSyncWarning ? null : await syncProductToMerchant(savedProduct, previousProduct);
+        if (merchantResult?.pendingRegistration) {
           setMerchantSyncWarning('');
           scheduleMerchantRetry(`${savedProduct.name} was saved. Initial catalog sync is queued.`, () => syncInitialMerchantCatalog(savedCatalogProducts));
-        } else if (!merchantResult.ok) {
+        } else if (merchantResult && !merchantResult.ok) {
           backendSyncWarning = backendSyncWarning
             ? `${backendSyncWarning} Merchant sync failed.`
             : 'Merchant sync failed.';
-        } else {
+        } else if (merchantResult) {
           setMerchantSyncWarning('');
           setMerchantSyncMessage(`${savedProduct.name} sent to Merchant API.`);
           if (merchantResult.registrationState?.registeredNow) {
@@ -1266,7 +1312,7 @@ export const AdminDashboard: React.FC = () => {
   const handleQuickStockUpdate = async (product: Product, amount: number) => {
     const newStock = Math.max(0, product.stock + amount);
     const availableAfterUpdate = newStock - (product.reservedStock || 0);
-    const updatedProduct = { ...product, stock: newStock, inStock: availableAfterUpdate > 0 };
+    const updatedProduct = { ...product, stock: newStock, inStock: availableAfterUpdate > 0, updatedAt: new Date().toISOString() };
     await updateProduct(updatedProduct);
     await syncInventoryProduct(updatedProduct);
     pushAudit('Stock Updated', `${product.name}: +${amount}`);
@@ -1293,7 +1339,7 @@ export const AdminDashboard: React.FC = () => {
     const updatedProducts = affectedProducts.map((p) => {
       const newStock = Math.max(0, p.stock + amount);
       const available = newStock - (p.reservedStock || 0);
-      return { ...p, stock: newStock, inStock: available > 0 };
+      return { ...p, stock: newStock, inStock: available > 0, updatedAt: new Date().toISOString() };
     });
     await Promise.all(updatedProducts.map(updateProduct));
     const merchantResult = await syncAllProductsToMerchant(updatedProducts);
@@ -1331,7 +1377,7 @@ export const AdminDashboard: React.FC = () => {
       .map((p) => {
         const restoredStock = previousById.get(p.id) ?? p.stock;
         const available = restoredStock - (p.reservedStock || 0);
-        return { ...p, stock: restoredStock, inStock: available > 0 };
+        return { ...p, stock: restoredStock, inStock: available > 0, updatedAt: new Date().toISOString() };
       });
     await Promise.all(restoredProducts.map(updateProduct));
     const merchantResult = await syncAllProductsToMerchant(restoredProducts);
@@ -1567,6 +1613,7 @@ export const AdminDashboard: React.FC = () => {
           isLoading={isLoading}
           lastBulkStockUpdate={lastBulkStockUpdate}
           onQuickStockUpdate={handleQuickStockUpdate}
+          onEditVariantStock={hasTabAccess('products') ? handleEditProduct : undefined}
           onBulkStockUpdate={handleBulkStockUpdate}
           onUndoBulkStockUpdate={handleUndoBulkStockUpdate}
         />
@@ -1956,9 +2003,20 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
                         <div className="lg:col-span-2">
-                          <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Color Name (Optional)</label>
+                            <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Colour option label</label>
                           <input className={inputClass} value={variant.color} onChange={(e) => updateVariantCard(variant.variantId, { color: e.target.value })} />
                         </div>
+                        <label className="block text-sm font-medium">Material
+                          <input className={inputClass} value={variant.material || ''} onChange={(e) => updateVariantCard(variant.variantId, { material: e.target.value })} />
+                        </label>
+                        <label className="block text-sm font-medium">Merchant colour
+                          <input className={inputClass} value={variant.attributesColor || ''} onChange={(e) => updateVariantCard(variant.variantId, { attributesColor: e.target.value })} placeholder="Defaults to the colour option label" />
+                        </label>
+                        {([['sku', 'SKU'], ['gtin', 'GTIN'], ['mpn', 'MPN']] as const).map(([field, label]) => (
+                          <label key={field} className="block text-sm font-medium">{label}
+                            <input className={inputClass} value={variant[field] || ''} onChange={(e) => updateVariantCard(variant.variantId, { [field]: e.target.value })} />
+                          </label>
+                        ))}
                         <div>
                           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Color Hex</label>
                           <input type="color" className="h-10 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800" value={variant.colorHex} onChange={(e) => updateVariantCard(variant.variantId, { colorHex: e.target.value })} />
@@ -2009,6 +2067,18 @@ export const AdminDashboard: React.FC = () => {
                                 Remove
                               </Button>
                             </div>
+                            {sizeRow.size.trim() && !/^standard$/i.test(sizeRow.size.trim()) && (
+                              <details className="sm:col-span-5">
+                                <summary className="cursor-pointer text-xs font-medium">Size identifiers</summary>
+                                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                                  {(['sku', 'gtin', 'mpn'] as const).map((field) => (
+                                    <label key={field} className="text-xs font-medium">{field.toUpperCase()}
+                                      <input className={inputClass} value={sizeRow[field] || ''} onChange={(e) => updateSizeRow(variant.variantId, sizeRow.id, field, e.target.value)} />
+                                    </label>
+                                  ))}
+                                </div>
+                              </details>
+                            )}
                           </div>
                         ))}
                         <p className="text-xs text-gray-500 dark:text-gray-400">

@@ -21,5 +21,5 @@ export const getMerchantProductId = (product) => {
 
 export const getVariantProductId = (product, variant) => getMerchantProductId({
   ...product,
-  id: `${product.id || product.slug || product.name}-${variant.slug}`,
+  id: `${product.id || product.slug || product.name}-${variant.offerKey || variant.slug}`,
 });

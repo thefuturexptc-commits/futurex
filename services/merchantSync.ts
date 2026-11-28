@@ -45,7 +45,8 @@ const callMerchantSync = async (body: unknown): Promise<MerchantSyncResponse> =>
 
 export const initializeMerchantApi = () => callMerchantSync({ action: 'initialize' });
 
-export const syncProductToMerchant = (product: Product) => callMerchantSync({ action: 'upsert', product });
+export const syncProductToMerchant = (product: Product, previousProduct?: Product) =>
+  callMerchantSync({ action: 'upsert', product, previousProduct });
 
 export const syncAllProductsToMerchant = (products: Product[]) => callMerchantSync({ action: 'bulk', products });
 

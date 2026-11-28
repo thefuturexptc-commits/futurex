@@ -16,12 +16,33 @@ export interface ProductColor {
   sold: number;
 }
 
-export interface ProductVariantOption {
+export interface ProductVariantDetails {
+  sku?: string;
+  gtin?: string;
+  barcode?: string;
+  mpn?: string;
+  mrp?: number;
+  priceOverride?: number | null;
+}
+
+export interface ProductVariantSize extends ProductVariantDetails {
+  size: string;
+  stock: number;
+  reservedStock?: number;
+  images?: string[];
+  merchantOfferKey?: string;
+}
+
+export interface ProductVariantOption extends ProductVariantDetails {
   colorName: string;
   colorHex: string;
   price: number;
   images: string[];
-  sizes: Array<{ size: string; stock: number }>;
+  sizes: ProductVariantSize[];
+  optionSlug?: string;
+  merchantDefaultSize?: string;
+  material?: string;
+  attributesColor?: string;
   // Backward-compatible aliases for old data
   color?: string;
   hex?: string;
@@ -123,6 +144,8 @@ export interface Product {
   useCatalogPricing?: boolean;
   useCatalogDescription?: boolean;
   sku?: string;
+  material?: string;
+  updatedAt?: string;
   brand?: string;
   mpn?: string;
   useCatalogTitle?: boolean;

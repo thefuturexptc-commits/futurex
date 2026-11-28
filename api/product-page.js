@@ -18,12 +18,13 @@ export const findProductForRoute = (products, slug) =>
 export default async function handler(req, res) {
   const slug = String(req.query?.slug || '');
   const color = String(req.query?.variant || '');
+  const size = String(req.query?.size || new URL(req.url || '/', SITE_URL).searchParams.get('size') || '');
   const collection = slug ? '' : String(req.query?.collection || '');
   const category = collection ? 'shop/' + encodeURIComponent(collection) : slug ? '' : String(req.query?.category || '');
   const validSlug = /^[a-z\d][a-z\d_-]*$/i;
   res.setHeader('Cache-Control', 'private, no-store');
   if (collection === '.' || collection === '..') return res.status(404).send('Category not found.');
-  if (category ? (!collection && !Object.hasOwn(categoryPages, category)) : !validSlug.test(slug) || (color && !validSlug.test(color))) {
+  if (category ? (!collection && !Object.hasOwn(categoryPages, category)) : !validSlug.test(slug) || (color && !validSlug.test(color)) || (size && (!color || !validSlug.test(size)))) {
     return res.status(404).send('Product not found.');
   }
 
@@ -49,7 +50,7 @@ export default async function handler(req, res) {
     const product = findProductForRoute(products, slug);
     if (!product) return res.status(404).send('Product not found.');
     const canonicalSlug = getProductSlug(product);
-    const html = renderer.renderProductPage(shell, await getRemoteProductWithReviews(product), color.toLowerCase());
+    const html = renderer.renderProductPage(shell, await getRemoteProductWithReviews(product), color.toLowerCase(), size.toLowerCase());
     if (!html) return res.status(404).send('Product not found.');
     if (slug !== canonicalSlug || color !== color.toLowerCase()) {
       const requestUrl = new URL(req.url || '/', SITE_URL);
@@ -66,7 +67,9 @@ export default async function handler(req, res) {
     try {
       const snapshot = category
         ? join(process.env.VERCEL === '1' ? '_catalog/categories' : '', category, 'index.html')
-        : join(process.env.VERCEL === '1' ? '_catalog/products' : 'product', slug, color, 'index.html');
+        : size
+          ? join('_catalog/variant-options', slug, color.toLowerCase(), size.toLowerCase() + '.html')
+          : join(process.env.VERCEL === '1' ? '_catalog/products' : 'product', slug, color, 'index.html');
       const staticPage = await readFile(join(process.cwd(), 'dist', snapshot), 'utf8');
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.status(200).send(staticPage);

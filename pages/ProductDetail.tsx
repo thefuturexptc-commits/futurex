@@ -26,7 +26,8 @@ import { productToAnalyticsItem, pushDataLayerEvent } from '../services/analytic
 import { getProductHeading, getProductPresentation } from '../utils/productPresentation';
 import { getProductOverview, TP09_PRO_DESCRIPTION } from '../utils/productOverviews.js';
 import { getSchemaReviews, withProductReviewSummary } from '../utils/productSchema.js';
-import { getCatalogOffer } from '../utils/catalogPricing.js';
+import { getCatalogOffer, withVariantPricing } from '../utils/catalogPricing.js';
+import { getColorVariants, getListingVariants, getVariantSizeKey } from '../utils/productOfferAvailability.js';
 import {
   TP09_PRO_FEATURES,
   TP09_PRO_LISTING_DESCRIPTION_HTML,
@@ -1601,7 +1602,8 @@ export const ProductDetail: React.FC = () => {
     toProductSlug(product.name) === DISPLAY_PRO_PRODUCT_SLUG
   ));
   const isTouchSmartRingListing = productSlug === 'tfx-touch-smart-ring';
-  const productOverview = product?.shortDescription?.trim() ? { description: stripHtml(product.shortDescription), html: undefined } : getProductOverview(product, isDisplayProProduct ? DISPLAY_PRO_PRODUCT_SLUG : productSlug);
+  const catalogOverview = product?.shortDescription?.trim() || (product?.useCatalogDescription ? product.description : '');
+  const productOverview = catalogOverview ? { description: stripHtml(catalogOverview), html: undefined } : getProductOverview(product, isDisplayProProduct ? DISPLAY_PRO_PRODUCT_SLUG : productSlug);
   const overviewDescription = productOverview?.description;
   const isWallMount4319bListing = Boolean(get4319bContent(product));
   const isQg830Listing = productSlug === 'tfx-smart-10x-air';
@@ -1776,9 +1778,17 @@ export const ProductDetail: React.FC = () => {
     };
   }, [product]);
 
+  const listingVariants = useMemo(() => product ? getListingVariants(product) : [], [product]);
+  const requestedSize = searchParams.get('size') || '';
+  const colorListings = listingVariants.filter((item) => item.optionName === selectedColor?.name);
+  const selectedListing = colorListings.find((item) => item.sizeKey === requestedSize) ||
+    colorListings.find((item) => !item.sizeKey) || colorListings[0];
+  const pricedProduct = product ? withVariantPricing(product, selectedListing) : null;
+
   const activeImages = useMemo(() => {
     if (!product) return [];
     const selectedColorKey = normalizeOptionKey(selectedColor?.name);
+    if (selectedListing?.images.length) return selectedListing.images;
     if (selectedColor?.images?.length) return selectedColor.images;
     if (selectedColorKey && product.imagesByColor) {
       const colorImages =
@@ -1789,19 +1799,14 @@ export const ProductDetail: React.FC = () => {
     const variantImages = product.variants?.find((variant) => normalizeOptionKey(variant.colorName || variant.color) === selectedColorKey)?.images;
     if (variantImages?.length) return variantImages;
     return product?.images ?? [];
-  }, [selectedColor, product]);
+  }, [selectedColor, selectedListing, product]);
 
   const getColorAvailableStock = useCallback(
     (color: ProductColor) => {
-      const directStock = Number(color.stock || 0) - Number(color.reservedStock || 0);
-      if (directStock > 0) return directStock;
-
-      const colorKey = normalizeOptionKey(color.name);
-      const variant = product?.variants?.find((item) => normalizeOptionKey(item.colorName || item.color) === colorKey);
-      const sizeStock = (variant?.sizes || []).reduce((total, sizeRow) => total + Number(sizeRow.stock || 0), 0);
-      return Math.max(0, sizeStock);
+      if (product?.inStock === false) return 0;
+      return Math.max(0, Number(color.stock || 0) - Number(color.reservedStock || 0));
     },
-    [product?.variants]
+    [product?.inStock]
   );
 
   const handleSelectColor = useCallback(
@@ -1815,8 +1820,10 @@ export const ProductDetail: React.FC = () => {
       if (product) {
         const next = new URLSearchParams(searchParams);
         next.delete('color');
+        next.delete('size');
         const query = next.toString();
-        navigate(`/product/${getProductSlug(product)}/${normalizeOptionKey(color.name)}${query ? `?${query}` : ''}`, { replace: true });
+        const optionSlug = getColorVariants(product).find((item) => item.name === color.name)?.slug || normalizeOptionKey(color.name);
+        navigate(`/product/${getProductSlug(product)}/${optionSlug}${query ? `?${query}` : ''}`, { replace: true });
       } else {
         setSearchParams((current) => {
           const next = new URLSearchParams(current);
@@ -1833,14 +1840,14 @@ export const ProductDetail: React.FC = () => {
     [getColorAvailableStock, navigate, product, searchParams, setSearchParams]
   );
 
-  const salePrice = Number(product?.salePrice || product?.price || 0);
+  const salePrice = Number(pricedProduct?.salePrice || pricedProduct?.price || 0);
   const productSlugForPricing = product ? getProductSlug(product) : '';
-  const mrp = product ? getCatalogOffer(product).regularPrice : 0;
+  const mrp = pricedProduct ? getCatalogOffer(pricedProduct).regularPrice : 0;
   const savings = Math.max(0, mrp - salePrice);
   const percent = mrp > 0 ? Math.round((savings / mrp) * 100) : 0;
   const hidePercentageOffer = product ? isTfxV5OfferExcluded(product) : false;
   const showPercentageOffer = !hidePercentageOffer || productSlugForPricing === 'tfx5-ai-smart-band';
-  const automaticOfferPricing = product ? getAutomaticOfferItemPricing(product) : null;
+  const automaticOfferPricing = pricedProduct ? getAutomaticOfferItemPricing(pricedProduct) : null;
   const couponRate = automaticOfferPricing?.rate || 0;
   const couponDiscount = automaticOfferPricing?.unitDiscount || 0;
   const couponPrice = automaticOfferPricing?.unitOfferPrice || salePrice;
@@ -1878,7 +1885,8 @@ export const ProductDetail: React.FC = () => {
     return Number(product?.stock || 0) - Number(product?.reservedStock || 0);
   }, [selectedColor, product]);
 
-  const canAdd = stockCount > 0 && !isComingSoonProduct;
+  const canAdd = product?.inStock !== false && stockCount > 0 &&
+    (!requestedSize || !selectedListing?.sizeKey || selectedListing.stock > 0) && !isComingSoonProduct;
   const productModelIdentifiers = useMemo(() => (product ? getProductModelIdentifiers(product) : []), [product]);
   const primaryProductModel = productModelIdentifiers[0] || '';
   const specEntries = useMemo(() => {
@@ -1955,11 +1963,12 @@ export const ProductDetail: React.FC = () => {
     if (!product?.colors?.length) return;
     const queryColor = normalizeOptionKey(colorSlug || searchParams.get('color') || '');
     if (!queryColor) return;
-    const matchingColor = product.colors.find((color) => normalizeOptionKey(color.name) === queryColor);
+    const option = getColorVariants(product).find(({ slug }) => slug === queryColor);
+    const matchingColor = product.colors.find((color) => color.name === option?.name || normalizeOptionKey(color.name) === queryColor);
     if (!matchingColor || selectedColor?.name === matchingColor.name) return;
     setSelectedColor(matchingColor);
     setSelectedImageIndex(0);
-  }, [product?.colors, colorSlug, searchParams, selectedColor?.name]);
+  }, [product, colorSlug, searchParams, selectedColor?.name]);
 
   const selectedVariant = useMemo(() => {
     if (!product?.variants?.length) return null;
@@ -1974,6 +1983,8 @@ export const ProductDetail: React.FC = () => {
     [isRingProduct, product?.name]
   );
   const availableSizes = useMemo(() => {
+    const savedSizes = listingVariants.filter((item) => item.optionName === selectedColor?.name && item.sizeKey);
+    if (savedSizes.length) return savedSizes.map(({ size, stock }) => ({ size, stock }));
     if (isRingProduct && ringColorSizeCatalog) {
       const catalogSizes = getRingCatalogSizesForColor(
         ringColorSizeCatalog,
@@ -1991,8 +2002,19 @@ export const ProductDetail: React.FC = () => {
     if (!isRingProduct) return [];
 
     return STANDARD_RING_SIZE_OPTIONS.map((size) => ({ size, stock: 1 }));
-  }, [isRingProduct, product?.colors, ringColorSizeCatalog, selectedColor?.name, selectedVariant?.sizes]);
-  const requiresRingSize = isRingProduct && availableSizes.length > 0;
+  }, [listingVariants, isRingProduct, product?.colors, ringColorSizeCatalog, selectedColor?.name, selectedVariant?.sizes]);
+  const requiresRingSize = availableSizes.some((item) => item.size !== 'Standard') && (isRingProduct || colorListings.some((item) => item.sizeKey));
+  const handleSelectSize = (size: string) => {
+    setSelectedSize(size);
+    setSizeError('');
+    if (!product) return;
+    const option = colorListings.find((item) => item.sizeKey === getVariantSizeKey(size, product));
+    if (!option) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('color');
+    next.set('size', option.sizeKey);
+    navigate(`/product/${getProductSlug(product)}/${option.slug}?${next}`, { replace: true });
+  };
   const infoBadges = useMemo(() => {
     const isFanProductForBadges = /\bfan\b/i.test(`${product?.category || ''} ${product?.name || ''}`);
     return [
@@ -2007,9 +2029,9 @@ export const ProductDetail: React.FC = () => {
   }, [product?.category, product?.name]);
 
   useEffect(() => {
-    if (!product) return;
+    if (!product || productRouteId !== id) return;
 
-    const page = getProductPresentation(product, colorSlug);
+    const page = getProductPresentation(product, colorSlug, requestedSize);
     if (!page) return;
     setSeoMetadata({
       title: page.title, exactTitle: true, description: page.metaDescription, path: page.url,
@@ -2021,7 +2043,7 @@ export const ProductDetail: React.FC = () => {
       else removeJsonLd(key);
     }
     return () => Object.keys(page.schemas).forEach(removeJsonLd);
-  }, [product, colorSlug]);
+  }, [product, productRouteId, id, colorSlug, requestedSize]);
 
   useEffect(() => {
     if (user?.name && !reviewName) {
@@ -2081,17 +2103,21 @@ export const ProductDetail: React.FC = () => {
       return;
     }
     setSelectedSize((current) => {
+      if (requestedSize && product) {
+        const match = availableSizes.find((item) => getVariantSizeKey(item.size, product) === requestedSize);
+        if (match) return match.size;
+      }
       if (!current) return '';
       const stillAvailable = availableSizes.some((item) => item.stock > 0 && item.size === current);
       return stillAvailable ? current : '';
     });
     setSizeError('');
-  }, [availableSizes, requiresRingSize]);
+  }, [availableSizes, product, requestedSize, requiresRingSize]);
 
   const handleAddToCart = useCallback((options?: { openCart?: boolean; showFeedback?: boolean }) => {
-    if (!product) return;
+    if (!product || !pricedProduct) return;
     const productToAdd = {
-      ...product,
+      ...pricedProduct,
       selectedColorName: selectedColor?.name,
       selectedColorHex: selectedColor?.hex,
       selectedSize: selectedSize || undefined,
@@ -2102,7 +2128,7 @@ export const ProductDetail: React.FC = () => {
       setAddedToCart(true);
       setTimeout(() => setAddedToCart(false), 2000);
     }
-  }, [product, selectedColor, selectedSize, activeImages, addToCart]);
+  }, [product, pricedProduct, selectedColor, selectedSize, activeImages, addToCart]);
 
   const handleApplyProductCoupon = useCallback(() => {
     const digits = surprisePhone.replace(/\D/g, '');
@@ -2392,7 +2418,10 @@ export const ProductDetail: React.FC = () => {
   const productVideoIndex = displayedImages.length;
   const displayedMediaCount = displayedImages.length + (galleryVideoUrl ? 1 : 0);
   const detailedProductContent = getProductDetailContent(product);
-  const detailedProductSpecs: Record<string, string> = detailedProductContent?.specs || {};
+  const detailedProductSpecs: Record<string, string> = {
+    ...detailedProductContent?.specs,
+    ...(selectedListing?.material ? { Material: selectedListing.material } : {}),
+  };
   const displayProductName = suppliedProductTitle || (detailedProductSpecs['Model Number'] === 'TP-02 (3IN1)'
     ? product.name.replace(/LED\s+Light\b/gi, 'LED Display')
     : ['Q11', 'Q10'].includes(detailedProductSpecs['Model Number'])
@@ -3610,7 +3639,7 @@ export const ProductDetail: React.FC = () => {
 
               {requiresRingSize && (
                 <div className="rounded-xl bg-[#f5fbfb] p-3 text-left sm:p-4">
-                  <p className="mb-3 text-xs font-black text-slate-950 sm:text-sm">Select Ring Size{selectedSize ? ` - ${selectedSize}` : ' *'}</p>
+                  <p className="mb-3 text-xs font-black text-slate-950 sm:text-sm">Select {isRingProduct ? 'Ring Size' : 'Size'}{selectedSize ? ` - ${selectedSize}` : ' *'}</p>
                   <div className="grid grid-cols-3 gap-2">
                     {availableSizes.map((sizeRow) => {
                       const sizeLabel = String(sizeRow.size).trim();
@@ -3621,8 +3650,7 @@ export const ProductDetail: React.FC = () => {
                           type="button"
                           onClick={() => {
                             if (outOfStock) return;
-                            setSelectedSize(sizeLabel);
-                            setSizeError('');
+                            handleSelectSize(sizeLabel);
                           }}
                           disabled={outOfStock}
                           className={`min-w-0 rounded-lg px-2 py-2 text-center text-[10px] font-black transition sm:px-3 sm:text-sm ${
@@ -3784,7 +3812,7 @@ export const ProductDetail: React.FC = () => {
               {requiresRingSize && (
                 <div className="mt-5 min-w-0 max-w-full rounded-xl border border-slate-200 bg-white p-3">
                   <p className="text-sm font-medium text-slate-500">
-                    Ring Size
+                    {isRingProduct ? 'Ring Size' : 'Size'}
                     <span className="mx-1 text-slate-300">-</span>
                     <span className="font-semibold text-slate-950">
                       {selectedSize || `Select for ${selectedColor?.name || product.colors?.[0]?.name || 'this color'}`}
@@ -3801,8 +3829,7 @@ export const ProductDetail: React.FC = () => {
                           type="button"
                           onClick={() => {
                             if (outOfStock) return;
-                            setSelectedSize(sizeLabel);
-                            setSizeError('');
+                            handleSelectSize(sizeLabel);
                           }}
                           disabled={outOfStock}
                           aria-label={`Select ring size ${sizeLabel}`}

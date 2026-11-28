@@ -1,6 +1,8 @@
 import { isCatalogProductPublished } from '../../utils/catalogVisibility.js';
 import { getMerchantPricing } from '../../utils/merchantPricing.js';
-import { getColorVariants, getMerchantAvailability } from '../../utils/productOfferAvailability.js';
+import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getVariantAvailability, getVariantUrl } from '../../utils/productOfferAvailability.js';
+import { getVariantProductId } from '../../utils/merchantProductId.js';
+import { withVariantPricing } from '../../utils/catalogPricing.js';
 import { getMerchantProductId, getMerchantTitle, buildDescription } from '../../utils/generateMerchantFeed.js';
 import { getFallbackProductImageUrl } from '../../utils/productImageFallback.js';
 import fs from 'node:fs';
@@ -189,13 +191,6 @@ export const ensureMerchantApiRegistration = async (developerEmail) => {
   return { registeredNow: true };
 };
 
-const slugify = (value = '') => String(value).trim().toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const DISPLAY_PRO_OLD_SLUG = 'tfx-display-pro-smart-ring-premium-tracking-with-display-and-wireless-charging';
-const getProductSlug = (product) => {
-  const slug = slugify(product.slug || product.name || product.id);
-  return slug === DISPLAY_PRO_OLD_SLUG ? 'tfx-display-pro-smart-ring' : slug;
-};
-
 const toAbsoluteUrl = (value = '') => {
   const url = String(value).trim();
   if (!url || url.startsWith('data:') || url.startsWith('blob:')) return '';
@@ -253,20 +248,20 @@ export const buildProductInput = (product, variant = null) => {
   const imageLink = images[0] || toAbsoluteUrl(getFallbackProductImageUrl(product));
   if (!imageLink) throw new Error(`Product ${product.id} needs a public image URL.`);
 
-  const offer = getMerchantPricing(product);
+  const offer = getMerchantPricing(withVariantPricing(product, variant));
   const productAttributes = {
     title: variant ? `${getMerchantTitle(product)} - ${variant.name}` : getMerchantTitle(product),
     description: buildDescription(product) || product.name || product.id,
-    link: variant ? `${siteUrl}/product/${getProductSlug(product)}/${variant.slug}` : `${siteUrl}/product/${getProductSlug(product)}`,
+    link: getVariantUrl(product, variant),
     imageLink,
-    availability: variant ? (variant.stock > 0 && product.inStock !== false ? 'IN_STOCK' : 'OUT_OF_STOCK') : getMerchantAvailability(product).toUpperCase(),
+    availability: (variant ? getVariantAvailability(variant) : getMerchantAvailability(product)).toUpperCase(),
     condition: 'NEW',
     price: toMerchantPrice(offer.onSale ? offer.regularPrice : offer.currentPrice),
     brand: product.brand || 'TheFutureX',
   };
 
   if (variant) {
-    productAttributes.color = variant.name;
+    productAttributes.color = variant.color || variant.name;
     productAttributes.itemGroupId = getMerchantProductId(product);
   }
 
@@ -276,12 +271,11 @@ export const buildProductInput = (product, variant = null) => {
   if (category) productAttributes.googleProductCategory = category;
   const colors = getColors(product);
   if (!variant && colors.length) productAttributes.color = colors.join(' / ');
-  const material = getSpec(product, ['material']);
-  const size = getSpec(product, ['size']);
+  const material = variant?.material || getSpec(product, ['material']);
+  const size = variant ? variant.size : getSpec(product, ['size']);
   if (material) productAttributes.material = material;
   if (size) productAttributes.size = size;
-  const gtin = product.gtin || product.barcode;
-  const mpn = product.mpn || product.manufacturerPartNumber;
+  const { gtin, mpn } = getListingIdentifiers(product, variant);
   if (gtin) productAttributes.gtins = [String(gtin)];
   if (mpn) productAttributes.mpn = String(mpn);
   if (!gtin && !mpn) productAttributes.identifierExists = false;
@@ -289,7 +283,7 @@ export const buildProductInput = (product, variant = null) => {
 
   return {
     offerId: variant
-      ? getMerchantProductId({ ...product, id: `${product.id}-${variant.slug}` })
+      ? getVariantProductId(product, variant)
       : getMerchantProductId(product),
     contentLanguage: 'en',
     feedLabel: 'IN',
@@ -297,13 +291,13 @@ export const buildProductInput = (product, variant = null) => {
   };
 };
 
-export const upsertProduct = async (product) => {
+export const upsertProduct = async (product, previousProduct) => {
   if (!isCatalogProductPublished(product)) {
     await deleteProductFromMerchant(product.id);
     return { merchantId, removed: true, offerId: getMerchantProductId(product) };
   }
   const dataSource = await ensureProductDataSource();
-  const variants = getColorVariants(product);
+  const variants = getListingVariants(product);
   const inputs = variants.length ? variants.map((variant) => ({ variant, input: buildProductInput(product, variant) })) : [{ variant: null, input: buildProductInput(product) }];
   const synced = [];
   for (const { variant, input } of inputs) {
@@ -322,7 +316,14 @@ export const upsertProduct = async (product) => {
       imageCount: 1 + Number(input.productAttributes.additionalImageLinks?.length || 0),
     });
   }
-  if (variants.length) await deleteProductFromMerchant(product.id);
+  const previousOffers = previousProduct?.id === product.id
+    ? getListingVariants(previousProduct).map((variant) => getVariantProductId(previousProduct, variant))
+    : [];
+  if (variants.length) previousOffers.push(getMerchantProductId(product));
+  const currentOffers = new Set(inputs.map(({ input }) => input.offerId));
+  for (const offerId of new Set(previousOffers)) {
+    if (!currentOffers.has(offerId)) await deleteMerchantOffer(offerId, dataSource);
+  }
   return { merchantId, dataSource, variantsSynced: synced.length, products: synced };
 };
 
@@ -370,10 +371,7 @@ export const getMerchantSyncConfig = () => ({
   hasLocalKeyFile: fs.existsSync(path.join(__dirname, 'service-account.json')),
 });
 
-export const deleteProductFromMerchant = async (productId) => {
-  if (!productId) throw new Error('Product id is required for Merchant delete.');
-  const dataSource = await ensureProductDataSource();
-  const offerId = getMerchantProductId({ id: productId });
+const deleteMerchantOffer = async (offerId, dataSource) => {
   const encodedInputId = Buffer.from(`en~IN~${offerId}`).toString('base64url');
   try {
     await apiRequest({
@@ -385,5 +383,11 @@ export const deleteProductFromMerchant = async (productId) => {
   } catch (error) {
     if (error?.response?.status !== 404) throw error;
   }
+};
+
+export const deleteProductFromMerchant = async (productId) => {
+  if (!productId) throw new Error('Product id is required for Merchant delete.');
+  const dataSource = await ensureProductDataSource();
+  await deleteMerchantOffer(getMerchantProductId({ id: productId }), dataSource);
   return { productId, dataSource };
 };

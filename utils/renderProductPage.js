@@ -61,12 +61,12 @@ export const renderCatalogShell = (shell, { title, url, metaDescription, image, 
       `<div id="root"><div class="catalog-startup" role="status">${loadingLabel}</div>${content}</div>`);
 };
 
-export const renderProductPage = (shell, product, colorSlug = '') => {
-  const page = getProductPresentation(product, colorSlug);
+export const renderProductPage = (shell, product, colorSlug = '', sizeKey = '') => {
+  const page = getProductPresentation(product, colorSlug, sizeKey);
   if (!page) return null;
 
   const { title, url, name, overview, description, features, specs, model, stockLabel, warranty, faqs,
-    reviews, images, offer, category, schemas, variant, metaDescription, keywords } = page;
+    reviews, images, offer, category, schemas, variant, listing, metaDescription, keywords } = page;
   const price = (amount) => 'INR ' + amount.toFixed(2);
   const productImages = images.map((src, index) =>
     `<img src="${escapeHtml(src)}" alt="${escapeHtml(name + (variant ? ' – ' + variant.name : '') + (index ? ' – image ' + (index + 1) : ''))}" width="360" height="360" ${index ? 'loading="lazy"' : 'fetchpriority="high"'}>`
@@ -81,7 +81,7 @@ export const renderProductPage = (shell, product, colorSlug = '') => {
   const content = `<main class="catalog-prerender">
     <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="${escapeHtml(category.url)}">${escapeHtml(category.name)}</a></nav>
     <h1>${escapeHtml(name)}</h1>
-    ${variant ? `<p>Color <strong>${escapeHtml(variant.name)}</strong></p>` : ''}
+    ${variant ? `<p>Colour <strong>${escapeHtml(listing?.color || variant.name)}</strong>${listing?.size ? ` · Size ${escapeHtml(listing.size)}` : ''}${listing?.material ? ` · ${escapeHtml(listing.material)}` : ''}</p>` : ''}
     <div class="catalog-prerender-images">${productImages}</div>
     ${offer.currentPrice > 0 ? `<p><strong>${offer.onSale ? 'Sale price: ' : ''}${price(offer.currentPrice)}</strong></p>` : ''}
     ${offer.regularPrice > 0 ? `<p>MRP ${offer.onSale ? `<del>${price(offer.regularPrice)}</del>` : price(offer.regularPrice)}</p>` : ''}

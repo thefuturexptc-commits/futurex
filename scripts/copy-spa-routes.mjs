@@ -8,7 +8,7 @@ import { generateSitemapXML, getRemotePublishedBlogPosts } from '../utils/genera
 import { generateMerchantFeedXML, generateMerchantFeedCSV, getRemoteCatalogCategories, getRemoteProducts } from '../utils/generateMerchantFeed.js';
 import { homepageFaqs, homepageFaqSchema } from '../utils/homepageFaqs.js';
 import { renderProductPage } from '../utils/renderProductPage.js';
-import { getColorVariants } from '../utils/productOfferAvailability.js';
+import { getColorVariants, getListingVariants } from '../utils/productOfferAvailability.js';
 import { getProductSlug } from '../utils/productSeoData.js';
 import { tfx5BlogPosts } from '../utils/tfx5BlogPosts.js';
 import { getBlogProductImage } from '../utils/blogProductImage.ts';
@@ -330,6 +330,13 @@ for (const product of remoteProducts) {
     const target = join(distDir, process.env.VERCEL === '1' ? '_catalog/products' : 'product', slug, color, 'index.html');
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, html, 'utf8');
+    snapshotCount += 1;
+  }
+  for (const { slug: colour, sizeKey } of getListingVariants(product)) {
+    if (!sizeKey) continue;
+    const target = join(distDir, '_catalog/variant-options', slug, colour, sizeKey + '.html');
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, renderProductPage(baseHtml, product, colour, sizeKey), 'utf8');
     snapshotCount += 1;
   }
 }

@@ -71,6 +71,7 @@ const sanitizeProductImagesForCloud = (product: Product): Product => ({
   variants: (product.variants || []).map((variant) => ({
     ...variant,
     images: sanitizeImageUrlsForCloud(variant.images),
+    sizes: variant.sizes.map((row) => row.images ? { ...row, images: sanitizeImageUrlsForCloud(row.images) } : row),
   })),
 });
 
@@ -881,6 +882,7 @@ const normalizeProductColors = (product: Product): Product => {
             return { size: sizeEntry.trim(), stock: Number(variant?.stock || 0) };
           }
           return {
+            ...sizeEntry,
             size: String(sizeEntry?.size || '').trim(),
             stock: Number(sizeEntry?.stock || 0),
           };
@@ -894,6 +896,7 @@ const normalizeProductColors = (product: Product): Product => {
           : [{ size: String(variant?.size || 'Standard').trim() || 'Standard', stock: fallbackStock }];
 
       return {
+        ...variant,
         colorName,
         colorHex: String(variant?.colorHex || variant?.hex || '#6b7280'),
         price: Number(!pricedProduct.useCatalogPricing && isTfxV5Band(pricedProduct) ? TFX5_AI_BAND_PRICE : variant?.price ?? pricedProduct.salePrice ?? pricedProduct.price ?? 0),
@@ -909,7 +912,7 @@ const normalizeProductColors = (product: Product): Product => {
   const mappedVariants: NonNullable<Product['variants']> =
     mappedFromVariants.length > 0
       ? mappedFromVariants
-      : rawColors
+      : (rawColors.length ? rawColors : [...new Set((product.variations || []).map((row) => row.color).filter(Boolean))])
           .map((color: any) => {
             const colorName = String(typeof color === 'string' ? color : color?.name || '').trim();
             if (!colorName) return null;
@@ -918,6 +921,9 @@ const normalizeProductColors = (product: Product): Product => {
               Object.entries(product.videoByColor || {}).find(([key]) => key.trim().toLowerCase() === colorName.toLowerCase())?.[1] ||
               '';
             const stock = Number(typeof color === 'string' ? product.stock || 0 : color?.stock ?? product.stock ?? 0);
+            const legacySizes = (product.variations || [])
+              .filter((row) => row.color?.trim().toLowerCase() === colorName.toLowerCase() && row.size?.trim())
+              .map((row) => ({ size: row.size.trim(), stock: Number(row.stock || 0) }));
             return {
               colorName,
               colorHex: String(typeof color === 'string' ? '#6b7280' : color?.hex || '#6b7280'),
@@ -928,7 +934,7 @@ const normalizeProductColors = (product: Product): Product => {
                   : Array.isArray(color?.images) && color.images.length > 0
                   ? color.images
                   : [...(product.images || [])],
-              sizes: [{ size: 'Standard', stock }],
+              sizes: legacySizes.length ? legacySizes : [{ size: 'Standard', stock }],
               videoUrl: String(colorVideoUrl || ''),
             };
           })
@@ -997,7 +1003,7 @@ const normalizeProductColors = (product: Product): Product => {
     stock: aggregateStock,
     reservedStock: aggregateReserved,
     sold: aggregateSold,
-    inStock: aggregateStock - aggregateReserved > 0,
+    inStock: product.inStock !== false && aggregateStock - aggregateReserved > 0,
   });
 };
 

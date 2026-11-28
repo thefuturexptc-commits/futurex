@@ -18,11 +18,13 @@ interface Props {
     products: Array<{ id: string; name: string; previousStock: number; nextStock: number }>;
   } | null;
   onQuickStockUpdate: (product: Product, amount: number) => Promise<void> | void;
+  onEditVariantStock?: (product: Product) => void;
   onBulkStockUpdate: (amount: number, productIds: string[]) => Promise<void> | void;
   onUndoBulkStockUpdate: () => Promise<void> | void;
 }
 
 type NotifyTarget = Pick<Product, 'id' | 'name'>;
+const hasVariantInventory = (product: Product) => Boolean(product.variants?.length || product.colors?.length || product.variations?.length);
 
 export const InventoryTab: React.FC<Props> = ({
   products,
@@ -31,6 +33,7 @@ export const InventoryTab: React.FC<Props> = ({
   isLoading,
   lastBulkStockUpdate,
   onQuickStockUpdate,
+  onEditVariantStock,
   onBulkStockUpdate,
   onUndoBulkStockUpdate,
 }) => {
@@ -60,7 +63,7 @@ export const InventoryTab: React.FC<Props> = ({
   }, [filtered, page]);
 
   const lowStockIds = useMemo(
-    () => filtered.filter((p) => p.stock - (p.reservedStock || 0) < 10).map((p) => p.id),
+    () => filtered.filter((p) => !hasVariantInventory(p) && p.stock - (p.reservedStock || 0) < 10).map((p) => p.id),
     [filtered]
   );
 
@@ -295,7 +298,13 @@ export const InventoryTab: React.FC<Props> = ({
                     <td className="px-4 py-3 text-sm text-slate-300">{sold}</td>
                     <td className="px-4 py-3 text-sm text-slate-300">{formatInrAmount(p.salePrice || p.price)}</td>
                     <td className="px-4 py-3 text-right">
-                      <Button size="sm" variant="outline" onClick={() => onQuickStockUpdate(p, 10)}>+10</Button>
+                      {hasVariantInventory(p) ? (
+                        onEditVariantStock
+                          ? <Button size="sm" variant="outline" onClick={() => onEditVariantStock(p)}>Edit variants</Button>
+                          : <span className="text-xs text-slate-400">Stock by variant</span>
+                      ) : (
+                        <Button size="sm" variant="outline" onClick={() => onQuickStockUpdate(p, 10)}>+10</Button>
+                      )}
                     </td>
                   </tr>
                 );

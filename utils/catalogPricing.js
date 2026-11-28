@@ -105,3 +105,16 @@ export const getCatalogOffer = (product) => {
     const regularPrice = getCatalogMrp(product);
     return { currentPrice, regularPrice, onSale: currentPrice > 0 && regularPrice > currentPrice };
 };
+
+export const withVariantPricing = (product, variant) => {
+    const price = Number(variant?.priceOverride);
+    const mrp = Number(variant?.mrp);
+    const hasPrice = Number.isFinite(price) && price > 0;
+    const hasMrp = Number.isFinite(mrp) && mrp > 0;
+    if (!hasPrice && !hasMrp) return product;
+    return {
+        ...product,
+        ...(hasMrp ? { mrp } : {}),
+        ...(hasPrice ? { price, salePrice: price, useCatalogPricing: true } : {}),
+    };
+};

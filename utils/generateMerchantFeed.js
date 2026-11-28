@@ -1,11 +1,11 @@
 import { getProductSlug } from './productSeoData.js';
 import { getMerchantProductId, getVariantProductId } from './merchantProductId.js';
 export { getMerchantProductId };
-import { getColorVariants, getMerchantAvailability } from './productOfferAvailability.js';
+import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getVariantAvailability, getVariantUrl } from './productOfferAvailability.js';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { collection, getDocs, getFirestore, query, where } from 'firebase/firestore';
 import { isCatalogProductPublished } from './catalogVisibility.js';
-import { isTfxV5Band } from './catalogPricing.js';
+import { isTfxV5Band, withVariantPricing } from './catalogPricing.js';
 import { getMerchantPricing } from './merchantPricing.js';
 import { withProductReviewSummary } from './productSchema.js';
 import { formatProductName } from './productName.js';
@@ -99,10 +99,6 @@ const collectVideos = (product) => {
       return true;
     })
     .slice(0, 10);
-};
-
-const getPrice = (product) => {
-  return getMerchantPricing(product).currentPrice.toFixed(2);
 };
 
 export const buildDescription = (product) => {
@@ -209,7 +205,7 @@ export const getRemoteProductWithReviews = async (product) => {
 };
 
 export const getMerchantReviewSkus = product => {
-  const variants = getColorVariants(product);
+  const variants = getListingVariants(product);
   return variants.length ? variants.map(variant => getVariantProductId(product, variant)) : [getMerchantProductId(product)];
 };
 
@@ -222,16 +218,16 @@ const buildSingleProductItem = (product, variant = null) => {
   if (!isCatalogProductPublished(product)) return '';
   const images = variant?.images?.length ? variant.images.map(resolveUrl).filter(Boolean) : collectImages(product);
   const imageLink = images[0];
-  const price = getPrice(product);
   const slug = getProductSlug(product);
 
-  if (!product.id || !product.name || !slug || !imageLink || !price) return '';
+  if (!product.id || !product.name || !slug || !imageLink) return '';
 
   const description = buildDescription(product) || product.name;
-  const availability = variant ? (variant.stock > 0 ? 'in_stock' : 'out_of_stock') : getMerchantAvailability(product);
+  const availability = variant ? getVariantAvailability(variant) : getMerchantAvailability(product);
   const availabilityDate = getAvailabilityDate(product);
   const additionalImages = images.slice(1, 11).map((image) => tag('g:additional_image_link', image));
-  const offer = getMerchantPricing(product);
+  const offer = getMerchantPricing(withVariantPricing(product, variant));
+  const { gtin, mpn } = getListingIdentifiers(product, variant);
 
   return [
     '  <item>',
@@ -239,26 +235,26 @@ const buildSingleProductItem = (product, variant = null) => {
     variant ? tag('g:item_group_id', getMerchantProductId(product)) : '',
     tag('g:title', variant ? `${getMerchantTitle(product)} - ${variant.name}` : getMerchantTitle(product)),
     tag('g:description', description),
-    tag('g:link', variant ? `${SITE_URL}/product/${slug}/${variant.slug}` : `${SITE_URL}/product/${slug}`),
+    tag('g:link', getVariantUrl(product, variant)),
     tag('g:image_link', imageLink),
     ...additionalImages,
     ...collectVideos(product).map((video) => tag('g:video_link', video)),
     tag('g:availability', availability),
     availability === 'preorder' && availabilityDate ? tag('g:availability_date', availabilityDate) : '',
     tag('g:price', `${(offer.onSale ? offer.regularPrice : offer.currentPrice).toFixed(2)} INR`),
-    offer.onSale ? tag('g:sale_price', `${price} INR`) : '',
+    offer.onSale ? tag('g:sale_price', `${offer.currentPrice.toFixed(2)} INR`) : '',
     tag('g:condition', 'new'),
     tag('g:brand', product.brand || BRAND),
     tag('g:product_type', product.category || ''),
     tag('g:google_product_category', product.googleProductCategory || product.google_product_category || ''),
-    ...(variant ? [tag('g:color', variant.name)] : getColors(product).map((color) => tag('g:color', color))),
-    tag('g:material', getSpec(product, ['material'])),
-    tag('g:size', getSpec(product, ['size'])),
+    ...(variant ? [tag('g:color', variant.color)] : getColors(product).map((color) => tag('g:color', color))),
+    tag('g:material', variant?.material || getSpec(product, ['material'])),
+    tag('g:size', variant ? variant.size : getSpec(product, ['size'])),
     tag('g:gender', getSpec(product, ['gender'])),
     tag('g:age_group', getSpec(product, ['age group', 'age_group'])),
-    tag('g:gtin', product.gtin || product.barcode || ''),
-    tag('g:mpn', product.mpn || product.manufacturerPartNumber || ''),
-    tag('g:identifier_exists', product.gtin || product.barcode || product.mpn || product.manufacturerPartNumber ? 'yes' : 'no'),
+    tag('g:gtin', gtin),
+    tag('g:mpn', mpn),
+    tag('g:identifier_exists', gtin || mpn ? 'yes' : 'no'),
     '  </item>',
   ]
     .filter(Boolean)
@@ -267,7 +263,7 @@ const buildSingleProductItem = (product, variant = null) => {
 
 export const buildProductItems = (product) => {
   if (!isCatalogProductPublished(product)) return [];
-  const variants = getColorVariants(product);
+  const variants = getListingVariants(product);
   return variants.length
     ? variants.map((variant) => buildSingleProductItem(product, variant)).filter(Boolean)
     : [buildSingleProductItem(product)].filter(Boolean);
@@ -296,23 +292,23 @@ export async function generateMerchantFeedCSV(products = undefined) {
   const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
   const rows = products.flatMap((product) => {
     if (!buildProductItems(product).length) return [];
-    const variants = getColorVariants(product);
+    const variants = getListingVariants(product);
     const items = variants.length ? variants : [null];
     return items.map((variant) => {
       const images = variant?.images?.length ? variant.images.map(resolveUrl).filter(Boolean) : collectImages(product);
-      const offer = getMerchantPricing(product);
-      const availability = variant ? (variant.stock > 0 ? 'in_stock' : 'out_of_stock') : getMerchantAvailability(product);
+      const offer = getMerchantPricing(withVariantPricing(product, variant));
+      const availability = variant ? getVariantAvailability(variant) : getMerchantAvailability(product);
+      const { gtin, mpn } = getListingIdentifiers(product, variant);
       return [
     variant ? getVariantProductId(product, variant) : getMerchantProductId(product), variant ? getMerchantProductId(product) : '', variant ? `${getMerchantTitle(product)} - ${variant.name}` : getMerchantTitle(product), buildDescription(product) || product.name,
-    variant ? `${SITE_URL}/product/${getProductSlug(product)}/${variant.slug}` : `${SITE_URL}/product/${getProductSlug(product)}`, images[0], images.slice(1, 11).join(','),
+    getVariantUrl(product, variant), images[0], images.slice(1, 11).join(','),
     collectVideos(product).join(','),
     availability, availability === 'preorder' ? getAvailabilityDate(product) : '',
     `${(offer.onSale ? offer.regularPrice : offer.currentPrice).toFixed(2)} INR`,
-    offer.onSale ? `${getPrice(product)} INR` : '', 'new', product.brand || BRAND, product.category || '',
-    product.googleProductCategory || product.google_product_category || '', variant?.name || getColors(product).join(', '),
-    getSpec(product, ['material']), getSpec(product, ['size']), getSpec(product, ['gender']), getSpec(product, ['age group', 'age_group']),
-    product.gtin || product.barcode || '', product.mpn || product.manufacturerPartNumber || '',
-    product.gtin || product.barcode || product.mpn || product.manufacturerPartNumber ? 'yes' : 'no',
+    offer.onSale ? `${offer.currentPrice.toFixed(2)} INR` : '', 'new', product.brand || BRAND, product.category || '',
+    product.googleProductCategory || product.google_product_category || '', variant?.color || getColors(product).join(', '),
+    variant?.material || getSpec(product, ['material']), variant ? variant.size : getSpec(product, ['size']), getSpec(product, ['gender']), getSpec(product, ['age group', 'age_group']),
+    gtin, mpn, gtin || mpn ? 'yes' : 'no',
   ].map(escape).join(',');
     });
   });

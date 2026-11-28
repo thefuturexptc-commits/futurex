@@ -147,7 +147,7 @@ export default async function handler(req, res) {
 
   let registrationState = { registeredNow: false };
   try {
-    const { action, product, products } = req.body || {};
+    const { action, product, products, previousProduct } = req.body || {};
 
     registrationState = await ensureMerchantApiRegistration(adminIdentity.email);
 
@@ -190,7 +190,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const synced = await upsertProduct(product);
+    const synced = await upsertProduct(product, previousProduct);
     send(res, 200, { ok: true, merchantId: getMerchantSyncConfig().merchantId, synced, registrationState });
   } catch (error) {
     console.error('Merchant API sync failed', error);

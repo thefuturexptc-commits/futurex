@@ -94,9 +94,10 @@ export async function generateSitemapXML(products, categories) {
   remoteProducts.forEach((product) => {
     const slug = getProductSlug(product);
     if (!slug) return;
+    const lastmod = Number.isFinite(Date.parse(product.updatedAt)) ? product.updatedAt : nowIso;
     productMap.set(slug, {
       loc: `${SITE_URL}/product/${slug}`,
-      lastmod: nowIso,
+      lastmod,
       changefreq: 'weekly',
       priority: '0.9',
     });
@@ -104,7 +105,7 @@ export async function generateSitemapXML(products, categories) {
       const loc = `${SITE_URL}/product/${slug}/${colorSlug}`;
       productMap.set(`${slug}/${colorSlug}`, {
         loc,
-        lastmod: nowIso,
+        lastmod,
         changefreq: 'weekly',
         priority: '0.8',
       });
