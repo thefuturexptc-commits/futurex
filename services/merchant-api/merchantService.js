@@ -1,7 +1,7 @@
 import { isCatalogProductPublished } from '../../utils/catalogVisibility.js';
 import { getMerchantPricing } from '../../utils/merchantPricing.js';
 import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getMerchantVariantOptions, getVariantAvailability, getVariantUrl } from '../../utils/productOfferAvailability.js';
-import { getVariantProductId } from '../../utils/merchantProductId.js';
+import { getMerchantListingId, getMerchantListingOptions } from '../../utils/merchantListingOptions.js';
 import { withVariantPricing } from '../../utils/catalogPricing.js';
 import { getMerchantProductId, getMerchantTitle, buildDescription } from '../../utils/generateMerchantFeed.js';
 import { getFallbackProductImageUrl } from '../../utils/productImageFallback.js';
@@ -287,9 +287,7 @@ export const buildProductInput = (product, variant = null, variants) => {
   if (offer.onSale) productAttributes.salePrice = toMerchantPrice(offer.currentPrice);
 
   return {
-    offerId: variant
-      ? getVariantProductId(product, variant)
-      : getMerchantProductId(product),
+    offerId: getMerchantListingId(product, variant),
     contentLanguage: 'en',
     feedLabel: 'IN',
     productAttributes,
@@ -315,7 +313,7 @@ export const upsertProduct = async (product, processedOffers, { onlyChanged = fa
   const dataSource = await ensureProductDataSource({ allowCreate: !onlyChanged });
   const currentOffers = processedOffers ?? indexProcessedProducts(await listMerchantProducts());
   const variants = getListingVariants(product);
-  const inputs = variants.length ? variants.map((variant) => buildProductInput(product, variant, variants)) : [buildProductInput(product)];
+  const inputs = getMerchantListingOptions(product, variants).map((variant) => buildProductInput(product, variant, variants));
   const version = Date.parse(product.updatedAt);
   const synced = [];
   const blockedOffers = [];

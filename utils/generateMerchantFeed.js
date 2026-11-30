@@ -1,5 +1,6 @@
 import { getProductSlug } from './productSeoData.js';
-import { getMerchantProductId, getVariantProductId } from './merchantProductId.js';
+import { getMerchantProductId } from './merchantProductId.js';
+import { getMerchantListingId, getMerchantListingOptions } from './merchantListingOptions.js';
 export { getMerchantProductId };
 import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getMerchantVariantOptions, getVariantAvailability, getVariantUrl } from './productOfferAvailability.js';
 import { initializeApp, getApps, getApp } from 'firebase/app';
@@ -166,10 +167,8 @@ export const getRemoteProductWithReviews = async (product) => {
   }
 };
 
-export const getMerchantReviewSkus = product => {
-  const variants = getListingVariants(product);
-  return variants.length ? variants.map(variant => getVariantProductId(product, variant)) : [getMerchantProductId(product)];
-};
+export const getMerchantReviewSkus = (product) =>
+  getMerchantListingOptions(product).map((variant) => getMerchantListingId(product, variant));
 
 const tag = (name, value) => {
   const text = String(value ?? '').trim();
@@ -193,7 +192,7 @@ const buildSingleProductItem = (product, variant = null, variants = []) => {
 
   return [
     '  <item>',
-    tag('g:id', variant ? getVariantProductId(product, variant) : getMerchantProductId(product)),
+    tag('g:id', getMerchantListingId(product, variant)),
     variant ? tag('g:item_group_id', getMerchantProductId(product)) : '',
     variant ? tag('g:item_group_title', getMerchantTitle(product)) : '',
     ...getMerchantVariantOptions(product, variant, variants).map(({ name, value }) =>
@@ -229,9 +228,8 @@ const buildSingleProductItem = (product, variant = null, variants = []) => {
 export const buildProductItems = (product) => {
   if (!isCatalogProductPublished(product)) return [];
   const variants = getListingVariants(product);
-  return variants.length
-    ? variants.map((variant) => buildSingleProductItem(product, variant, variants)).filter(Boolean)
-    : [buildSingleProductItem(product)].filter(Boolean);
+  return getMerchantListingOptions(product, variants)
+    .map((variant) => buildSingleProductItem(product, variant, variants)).filter(Boolean);
 };
 
 export const buildProductItem = (product) => buildProductItems(product).join('\n');
@@ -259,14 +257,14 @@ export async function generateMerchantFeedCSV(products = undefined) {
   const rows = products.flatMap((product) => {
     if (!buildProductItems(product).length) return [];
     const variants = getListingVariants(product);
-    const items = variants.length ? variants : [null];
+    const items = getMerchantListingOptions(product, variants);
     return items.map((variant) => {
       const images = variant?.images?.length ? variant.images.map(resolveUrl).filter(Boolean) : collectImages(product);
       const offer = getMerchantPricing(withVariantPricing(product, variant));
       const availability = variant ? getVariantAvailability(variant) : getMerchantAvailability(product);
       const { gtin, mpn } = getListingIdentifiers(product, variant);
       return [
-    variant ? getVariantProductId(product, variant) : getMerchantProductId(product), variant ? getMerchantProductId(product) : '', getMerchantTitle(product, variant), buildDescription(product) || product.name,
+    getMerchantListingId(product, variant), variant ? getMerchantProductId(product) : '', getMerchantTitle(product, variant), buildDescription(product) || product.name,
     getVariantUrl(product, variant), images[0], images.slice(1, 11).join(','),
     collectVideos(product).join(','),
     availability, availability === 'preorder' ? getAvailabilityDate(product) : '',

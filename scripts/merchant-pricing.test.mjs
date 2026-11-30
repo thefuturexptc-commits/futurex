@@ -4,6 +4,8 @@ import { getCatalogOffer, getAutomaticOfferItemPricing, getCatalogMrp, isQ8Pro }
 import { getMerchantPricing } from '../utils/merchantPricing.js';
 import { buildProductItem, generateMerchantFeedCSV } from '../utils/generateMerchantFeed.js';
 import { buildProductInput } from '../services/merchant-api/merchantService.js';
+import { getMerchantListingOptions } from '../utils/merchantListingOptions.js';
+import { getMerchantReviewSkus } from '../utils/generateMerchantFeed.js';
 
 const base = { id: 'test-product', slug: 'test-product', name: 'Test product', category: 'Accessories', price: 1000, mrp: 2000, stock: 5, images: ['https://example.test/product.webp'] };
 const fixtures = [
@@ -52,6 +54,21 @@ test('Merchant product inputs send availability without a sell-on-Google quantit
       assert.equal(Object.hasOwn(input.productAttributes, 'sellOnGoogleQuantity'), false);
     }
   }
+});
+
+test('the Touch model uses only its approved existing Merchant size offer', async () => {
+  const product = {
+    ...base, id: 'p_1772611457450_saczr', slug: 'tfx-touch-smart-ring', category: 'Smart Rings',
+    variants: [{ colorName: 'Black', sizes: [{ size: '9', stock: 4 }, { size: '10', stock: 2 }] }],
+  };
+  const expectedId = 'p-1772611457450-saczr-black-size-10';
+  const [variant] = getMerchantListingOptions(product);
+  assert.equal(buildProductInput(product, variant).offerId, expectedId);
+  assert.deepEqual(getMerchantReviewSkus(product), [expectedId]);
+  assert.equal((buildProductItem(product).match(/<item>/g) || []).length, 1);
+  assert.match(buildProductItem(product), /<g:id>p-1772611457450-saczr-black-size-10<\/g:id>/);
+  assert.doesNotMatch(await generateMerchantFeedCSV([product]), /\?size=9/);
+  assert.deepEqual(getMerchantListingOptions({ ...product, variants: [] }), []);
 });
 
 test('invalid prices fail exports and API submission rather than publishing zero, negative or nonfinite values', async () => {

@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { getRemoteProducts } from '../utils/generateMerchantFeed.js';
 import { getColorVariants, getListingVariants, getListingIdentifiers, getVariantAvailability, getVariantUrl } from '../utils/productOfferAvailability.js';
 import { getMerchantProductId, getVariantProductId } from '../utils/merchantProductId.js';
+import { getMerchantListingId, getMerchantListingOptions } from '../utils/merchantListingOptions.js';
 import { buildProductInput } from '../services/merchant-api/merchantService.js';
 import { getCatalogOffer, withVariantPricing } from '../utils/catalogPricing.js';
 import { escapeHtml } from '../utils/renderProductPage.js';
@@ -49,10 +50,12 @@ try {
     'Canonical URL', 'Image matched', 'HTML JSON-LD XML CSV API matched',
   ]];
 
+  let websiteCount = 0;
   for (const [slug, axes] of Object.entries(groups)) {
     const product = catalog.find((item) => item.slug === slug);
     assert.ok(product, slug);
     const variants = getListingVariants(product);
+    const submittedIds = new Set(getMerchantListingOptions(product, variants).map((variant) => getMerchantListingId(product, variant)));
     const groupId = getMerchantProductId(product);
     const base = await readFile('dist/product/' + slug + '/index.html', 'utf8');
     const group = getSchema(base);
@@ -82,7 +85,7 @@ try {
       const offer = getCatalogOffer(withVariantPricing(product, variant));
       const availability = getVariantAvailability(variant);
       const schemaAvailability = availability === 'in_stock' ? 'InStock' : 'OutOfStock';
-      assert.ok(child && xmlItem && csvItem, id);
+      assert.ok(child, id);
       assert.equal(markup.productGroupID, groupId);
       assert.equal(api.offerId, id);
       assert.ok(html.includes('<h1>') && html.includes('Product overview') && html.includes('Technical specifications'), url);
@@ -99,6 +102,13 @@ try {
       assert.equal(child.offers.priceCurrency, 'INR');
       assert.equal(child.offers.availability, 'https://schema.org/' + schemaAvailability);
       if (offer.onSale) assert.equal(child.offers.priceSpecification.price, offer.regularPrice);
+      websiteCount += 1;
+      if (!submittedIds.has(id)) {
+        assert.equal(xmlItem, undefined, id + ' must be omitted from XML');
+        assert.equal(csvItem, undefined, id + ' must be omitted from CSV');
+        continue;
+      }
+      assert.ok(xmlItem && csvItem, id);
       const ids = getListingIdentifiers(product, variant);
       const fields = {
         item_group_id: [groupId, api.productAttributes.itemGroupId],
@@ -139,13 +149,13 @@ try {
         variant.offerKey === variant.slug ? 'Yes' : 'New size offer', id, groupId, child.sku, ids.gtin, ids.mpn,
         offer.currentPrice.toFixed(2), offer.regularPrice.toFixed(2), availability, url, canonical, 'Yes', 'Yes']);
     }
-    console.log(slug + ': ' + variants.length + ' options verified');
+    console.log(slug + ': ' + variants.length + ' website options, ' + submittedIds.size + ' Merchant offers verified');
   }
   if (!process.argv.includes('--check')) {
     await mkdir('docs', { recursive: true });
     await writeFile('docs/variant-verification.csv', report.map((row) => row.map(csvCell).join(',')).join('\n') + '\n', 'utf8');
   }
-  console.log((report.length - 1) + ' variants verified across initial HTML, JSON-LD, sitemap, XML, CSV and Merchant API payload construction.');
+  console.log(websiteCount + ' website variants and ' + (report.length - 1) + ' submitted Merchant offers verified.');
   process.exit(0);
 } catch (error) {
   console.error(error);
