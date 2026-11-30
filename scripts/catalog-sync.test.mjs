@@ -15,6 +15,7 @@ import { buildProductInput } from '../services/merchant-api/merchantService.js';
 import { getCatalogMrp } from '../utils/catalogPricing.js';
 import { getListingVariants, getVariantUrl } from '../utils/productOfferAvailability.js';
 import { getVariantProductId } from '../utils/merchantProductId.js';
+import { generateSitemaps } from '../utils/generateSitemap.js';
 
 const product = {
   id: 'p_1772274359863', slug: 'tfx-pureair-3-in-1',
@@ -264,10 +265,16 @@ test('variant pages, grouped markup, and Merchant use the same saved option and 
   assert.equal(black9Input.productAttributes.salePrice.amountMicros, '2850000000');
   const xml = await generateMerchantFeedXML([ring]);
   const csv = await generateMerchantFeedCSV([ring]);
-  for (const variant of [black9, black10]) {
-    assert.ok(xml.includes(getVariantUrl(ring, variant)));
-    assert.ok(csv.includes(getVariantUrl(ring, variant)));
+  const sitemaps = await generateSitemaps([ring], [], []);
+  for (const variant of getListingVariants(ring)) {
+    const url = getVariantUrl(ring, variant);
+    assert.ok(xml.includes(url));
+    assert.ok(csv.includes(url));
+    assert.equal(sitemaps.xml.split(`<loc>${url}</loc>`).length, 2);
+    assert.ok(sitemaps.html.includes(`href="${url}"`));
   }
+  assert.ok(sitemaps.xml.includes('<loc>https://thefuturex.in/product/example-smart-ring/black</loc>'));
+  assert.doesNotMatch(sitemaps.xml, /example-smart-ring\/black\?size=15/);
   assert.equal(renderProductPage(shell, ring, 'black', '15'), null);
 });
 

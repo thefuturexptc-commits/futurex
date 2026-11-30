@@ -1,11 +1,12 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { collection, getDocs, getFirestore } from 'firebase/firestore';
-import { SITE_URL, sitemapRoutes } from './siteRoutes.js';
+import { SITE_URL, coreRoutes, infoRoutes, sitemapRoutes } from './siteRoutes.js';
 import { getProductSlug } from './productSeoData.js';
 import { getRemoteCatalogCategories, getRemoteProducts } from './generateMerchantFeed.js';
 import { getCatalogCategoryPages } from './categorySeo.js';
-import { getColorVariants } from './productOfferAvailability.js';
+import { getColorVariants, getListingVariants, getVariantUrl } from './productOfferAvailability.js';
 import { normalizeSeoKeywords } from './seoKeywords.js';
+import { isCatalogProductPublished } from './catalogVisibility.js';
 
 const firebaseConfig = {
   apiKey: process.env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY || 'AIzaSyDx62Wa4HSx97I-91AqC3poaMzcNrpfKAc',
@@ -18,6 +19,9 @@ const firebaseConfig = {
 };
 
 const isGlassesMention = (value = '') => /glass/i.test(String(value));
+const escapeMarkup = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
+}[character]));
 
 const baseRoutes = sitemapRoutes.filter((route) => !isGlassesMention(route.path) && !isGlassesMention(route.label)).map(({ path, changefreq, priority }) => ({
   loc: `${SITE_URL}${path === '/' ? '/' : path}`,
@@ -27,8 +31,8 @@ const baseRoutes = sitemapRoutes.filter((route) => !isGlassesMention(route.path)
 
 const buildUrlEntry = ({ loc, lastmod, changefreq, priority }) => `
   <url>
-    <loc>${loc}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${escapeMarkup(loc)}</loc>
+    <lastmod>${escapeMarkup(lastmod)}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`;
@@ -81,11 +85,43 @@ export async function getRemotePublishedBlogPosts() {
   }
 }
 
-export async function generateSitemapXML(products, categories) {
+const buildHtmlSitemap = (blogRoutes, products) => {
+  const sections = [
+    ['Core Pages', coreRoutes.filter(({ path }) => path === '/')],
+    ['Shop, Category and Support Pages', coreRoutes.filter(({ path }) => path !== '/')],
+    ['Company and Policy Pages', infoRoutes.filter(({ path }) => !path.startsWith('/blog'))],
+    ['Blogs and Guides', blogRoutes],
+    ['Products and Variants', products],
+  ];
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TheFutureX Sitemap</title>
+  <meta name="robots" content="index,follow" />
+</head>
+<body>
+  <main>
+    <h1>TheFutureX Sitemap</h1>
+    ${sections.map(([title, routes]) => `<section>
+      <h2>${title}</h2>
+      <ul>
+      ${routes.map(({ loc, path, label }) =>
+        `<li><a href="${escapeMarkup(loc || SITE_URL + path)}">${escapeMarkup(label)}</a></li>`).join('\n      ')}
+      </ul>
+    </section>`).join('\n    ')}
+  </main>
+</body>
+</html>
+`;
+};
+
+export async function generateSitemaps(products, categories, blogRoutes) {
   const nowIso = new Date().toISOString();
   const [remoteProducts, remoteBlogRoutes, remoteCategories] = await Promise.all([
     products ?? getRemoteProducts(),
-    getRemotePublishedBlogPosts(),
+    blogRoutes ?? getRemotePublishedBlogPosts(),
     categories ?? getRemoteCatalogCategories(),
   ]);
 
@@ -93,23 +129,19 @@ export async function generateSitemapXML(products, categories) {
 
   remoteProducts.forEach((product) => {
     const slug = getProductSlug(product);
-    if (!slug) return;
+    if (!slug || !isCatalogProductPublished(product)) return;
     const lastmod = Number.isFinite(Date.parse(product.updatedAt)) ? product.updatedAt : nowIso;
-    productMap.set(slug, {
-      loc: `${SITE_URL}/product/${slug}`,
-      lastmod,
-      changefreq: 'weekly',
-      priority: '0.9',
-    });
-    getColorVariants(product).forEach(({ slug: colorSlug }) => {
-      const loc = `${SITE_URL}/product/${slug}/${colorSlug}`;
-      productMap.set(`${slug}/${colorSlug}`, {
-        loc,
-        lastmod,
-        changefreq: 'weekly',
-        priority: '0.8',
-      });
-    });
+    const addProductLink = (variant, label, priority) => {
+      const loc = getVariantUrl(product, variant);
+      productMap.set(loc, { loc, label, lastmod, changefreq: 'weekly', priority });
+    };
+    addProductLink(null, product.name, '0.9');
+    for (const colour of getColorVariants(product)) {
+      addProductLink(colour, `${product.name} – ${colour.name}`, '0.8');
+    }
+    for (const variant of getListingVariants(product)) {
+      if (variant.sizeKey) addProductLink(variant, `${product.name} – ${variant.name}`, '0.8');
+    }
   });
 
   const baseRouteMap = new Map(baseRoutes.map((entry) => [entry.loc, { ...entry, lastmod: nowIso }]));
@@ -126,7 +158,16 @@ export async function generateSitemapXML(products, categories) {
     .map(buildUrlEntry)
     .join('');
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}
 </urlset>`;
+  const htmlBlogRoutes = [...new Map([
+    ...sitemapRoutes.filter(({ path }) => path === '/blog' || /^\/blogs?\//.test(path)),
+    ...remoteBlogRoutes,
+  ].map((route) => [route.path, route])).values()];
+  return { xml, html: buildHtmlSitemap(htmlBlogRoutes, [...productMap.values()]) };
+}
+
+export async function generateSitemapXML(products, categories, blogRoutes) {
+  return (await generateSitemaps(products, categories, blogRoutes)).xml;
 }

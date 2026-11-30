@@ -287,9 +287,7 @@ export const SmartRings: React.FC = () => {
               <div ref={catalogScrollerRef} className="flex snap-x gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {catalogProducts.map((product, index) => {
                 const offerPricing = getAutomaticOfferItemPricing(product);
-                const mrp = getProductSlug(product) === 'tfx-display-pro-smart-ring'
-                  ? Number((offerPricing.unitOfferPrice / 0.85).toFixed(2))
-                  : getCatalogOffer(product).regularPrice;
+                const mrp = getCatalogOffer(product).regularPrice;
                 const savings = Math.max(0, mrp - offerPricing.unitOfferPrice);
                 const savingsPercent = mrp > 0 ? Math.round((savings / mrp) * 100) : 0;
                 const allPreviewImages = getProductPreviewImages(product);

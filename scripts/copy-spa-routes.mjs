@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { infoRoutes, sitemapRoutes, spaFallbackRoutes } from '../utils/siteRoutes.js';
 import { fanGuideRoutes } from '../utils/fanGuideRoutes.js';
 import { SITE_URL, mergeProductSeoRecords, resolveUrl } from '../utils/productSeoData.js';
-import { generateSitemapXML, getRemotePublishedBlogPosts } from '../utils/generateSitemap.js';
+import { generateSitemaps, getRemotePublishedBlogPosts } from '../utils/generateSitemap.js';
 import { generateMerchantFeedXML, generateMerchantFeedCSV, getRemoteCatalogCategories, getRemoteProducts } from '../utils/generateMerchantFeed.js';
 import { homepageFaqs, homepageFaqSchema } from '../utils/homepageFaqs.js';
 import { renderProductPage } from '../utils/renderProductPage.js';
@@ -413,12 +413,14 @@ for (const route of routes) {
 }
 
 if (process.env.VERCEL === '1') {
-  for (const file of ['sitemap.xml', 'product-feed.xml', 'product-feed.csv']) {
+  for (const file of ['sitemap.xml', 'sitemap.html', 'product-feed.xml', 'product-feed.csv']) {
     const target = join(distDir, file);
     if (existsSync(target)) unlinkSync(target);
   }
 } else {
-  writeFileSync(join(distDir, 'sitemap.xml'), await generateSitemapXML(remoteProducts, remoteCategories), 'utf8');
+  const { xml, html } = await generateSitemaps(remoteProducts, remoteCategories, remotePublishedBlogPosts);
+  writeFileSync(join(distDir, 'sitemap.xml'), xml, 'utf8');
+  writeFileSync(join(distDir, 'sitemap.html'), html, 'utf8');
   writeFileSync(join(distDir, 'product-feed.xml'), await generateMerchantFeedXML(remoteProducts), 'utf8');
   writeFileSync(join(distDir, 'product-feed.csv'), await generateMerchantFeedCSV(remoteProducts), 'utf8');
 }

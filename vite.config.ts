@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import sharp from 'sharp';
-import { generateSitemapXML } from './utils/generateSitemap.js';
+import { generateSitemaps } from './utils/generateSitemap.js';
 import { fanGuideRoutes } from './utils/fanGuideRoutes.js';
 
 const optimizeImportedImages = () => ({
@@ -86,16 +86,17 @@ export default defineConfig(({ mode }) => {
               }
 
               const url = req.url.split('?')[0];
-              if (url !== '/sitemap.xml') {
+              const wantsHtml = url === '/sitemap.html';
+              if (!wantsHtml && url !== '/sitemap.xml' && url !== '/sitemap_index.xml') {
                 next();
                 return;
               }
 
               try {
-                const xml = await generateSitemapXML();
-                res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+                const { xml, html } = await generateSitemaps();
+                res.setHeader('Content-Type', wantsHtml ? 'text/html; charset=utf-8' : 'text/xml; charset=utf-8');
                 res.statusCode = 200;
-                res.end(xml);
+                res.end(wantsHtml ? html : xml);
               } catch (error) {
                 server.ssrFixStacktrace(error as Error);
                 next(error);

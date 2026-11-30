@@ -26,11 +26,12 @@ const csvCell = (value) => '"' + String(value ?? '').replaceAll('"', '""') + '"'
 const getSchema = (html) => JSON.parse(html.match(/id="product-json-ld" type="application\/ld\+json">([^<]+)<\/script>/)[1]);
 
 try {
-  const [catalog, xml, csv, sitemap] = await Promise.all([
+  const [catalog, xml, csv, sitemap, htmlSitemap] = await Promise.all([
     getRemoteProducts(),
     readFile('dist/product-feed.xml', 'utf8'),
     readFile('dist/product-feed.csv', 'utf8'),
     readFile('dist/sitemap.xml', 'utf8'),
+    readFile('dist/sitemap.html', 'utf8'),
   ]);
   const xmlRows = new Map([...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => [getTag(item, 'id'), item]));
   const [header, ...lines] = csv.trimEnd().split(/\r?\n/);
@@ -91,6 +92,8 @@ try {
       assert.ok(html.includes(availability === 'in_stock' ? '<p>In stock</p>' : '<p>Out of stock</p>'), url);
       if (variant.size) assert.ok(html.includes('Size ' + escapeHtml(variant.size)), url);
       assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), canonical);
+      assert.ok(sitemap.includes('<loc>' + escapeHtml(url) + '</loc>'), url);
+      assert.ok(htmlSitemap.includes('href="' + escapeHtml(url) + '"'), url);
       assert.equal(child.offers.url, url);
       assert.equal(child.offers.price, offer.currentPrice);
       assert.equal(child.offers.priceCurrency, 'INR');

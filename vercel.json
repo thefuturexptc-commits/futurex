@@ -287,6 +287,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/sitemap.html",
+      "destination": "/api/sitemap?format=html"
+    },
+    {
       "source": "/merchant-feed.xml",
       "destination": "/api/merchant-feed"
     },
