@@ -29,8 +29,18 @@ export const isTfxV5Band = (item) => {
     const name = String(item.name || '');
     return category.includes('band') && /\btfx\s*v?5\b|\btfx5\b|\bai\s*v5\b|\bv5\b/i.test(name);
 };
+
+const DISPLAY_PRO_SALE_PRICE = 3690;
+const DISPLAY_PRO_MRP = Number((DISPLAY_PRO_SALE_PRICE / 0.85).toFixed(2));
+const isDisplayPro = (item) =>
+    item.slug === 'tfx-display-pro-smart-ring' ||
+    item.slug === 'tfx-display-pro-smart-ring-premium-tracking-with-display-and-wireless-charging' ||
+    item.id === 'p_1772608609188_n1aiy';
+
 export const getOfferBaseUnitPrice = (item) => {
     if (item.useCatalogPricing) return Number(item.salePrice || item.price || 0);
+    if (isDisplayPro(item))
+        return DISPLAY_PRO_SALE_PRICE;
     if (isQ8Pro(item))
         return Q8_PRO_SALE_PRICE;
     if (isPureAirThreeInOne(item))
@@ -50,6 +60,8 @@ export const isWearableOfferItem = (item) => {
     return text.includes('ring') || text.includes('band');
 };
 export const getAutomaticOfferRateForItem = (item) => {
+    if (isDisplayPro(item))
+        return 0;
     if (isQ8Pro(item))
         return 0;
     if (isPureAirThreeInOne(item))
@@ -84,8 +96,9 @@ export const getAutomaticOfferItemPricing = (item) => {
     };
 };
 
-// Use the catalog's regular price without adding an artificial MRP markup.
 export const getCatalogMrp = (product) => {
+    if (!product.useCatalogPricing && isDisplayPro(product))
+        return DISPLAY_PRO_MRP;
     const unitPrice = getOfferBaseUnitPrice(product);
     const savedMrp = Number(product.mrp || 0);
     const baseMrp = savedMrp > 0

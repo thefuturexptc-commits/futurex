@@ -1854,7 +1854,7 @@ export const ProductDetail: React.FC = () => {
   const isProductCouponApplied = couponRate > 0;
   const couponRateLabel = automaticOfferPricing?.rateLabel || '';
   const productOfferCode = '';
-  const displayedPrice = couponRate > 0 ? couponPrice : salePrice;
+  const displayedPrice = couponPrice;
   const displayedSavings = Math.max(0, mrp - displayedPrice);
   const displayedPercent = mrp > 0 ? Math.round((displayedSavings / mrp) * 100) : 0;
   const videoOfferMrp = mrp;

@@ -75,6 +75,25 @@ test('Q8 Pro sells for exactly INR 11,999 without an additional automatic fan di
   assert.equal(isQ8Pro({ name: 'Q8 PRO Bladeless Fan' }), true);
 });
 
+test('Display Pro sells for INR 3,690 at 15% off across variants, cart and Merchant feeds', async () => {
+  const product = {
+    ...fixtures[0], slug: 'tfx-display-pro-smart-ring', name: 'TFX Display Pro Smart Ring',
+    mrp: 3690, colors: [{ name: 'Silver', stock: 2 }],
+  };
+  assert.deepEqual(getCatalogOffer(product), { currentPrice: 3690, regularPrice: 4341.18, onSale: true });
+  const cart = getAutomaticOfferItemPricing({ ...product, quantity: 2 });
+  assert.equal(cart.rate, 0);
+  assert.equal(cart.lineTotal, 7380);
+  assert.match(buildProductItem(product), /<g:sale_price>3690\.00 INR<\/g:sale_price>/);
+  assert.ok((await generateMerchantFeedCSV([product])).includes('"4341.18 INR","3690.00 INR"'));
+  const attributes = buildProductInput(product, { name: 'Silver', slug: 'silver', stock: 2 }).productAttributes;
+  assert.equal(attributes.salePrice.amountMicros, '3690000000');
+  assert.deepEqual(
+    getCatalogOffer({ ...product, useCatalogPricing: true, salePrice: 3400, mrp: 4000 }),
+    { currentPrice: 3400, regularPrice: 4000, onSale: true },
+  );
+});
+
 test('MRPs use saved catalog values without increasing them by price band', () => {
   for (const price of [1000, 6000, 12000, 20000]) {
     assert.equal(getCatalogMrp({ ...base, price, mrp: price + 1500 }), price + 1500);
