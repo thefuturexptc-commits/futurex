@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createSign, createVerify } from 'node:crypto';
+import { getRemoteProductById, getRemoteProducts } from '../utils/generateMerchantFeed.js';
 import {
   deleteProductFromMerchant,
   ensureMerchantDataSource,
@@ -11,6 +12,7 @@ import {
 } from '../services/merchant-api/merchantService.js';
 
 const send = (res, status, body) => res.status(status).json(body);
+const isProductId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 1500 && !id.includes('/') && id !== '.' && id !== '..';
 const SUPERADMIN_EMAIL = 'thefuturex.ptc@gmail.com';
 let firebaseSigningCerts = null;
 let firebaseSigningCertsExpireAt = 0;
@@ -133,8 +135,26 @@ const requireAdmin = async (req) => {
 };
 
 export default async function handler(req, res) {
+  if (req.method === 'GET') {
+    if (!process.env.CRON_SECRET || req.headers?.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
+      send(res, 401, { ok: false, error: 'Unauthorized.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const results = await syncAllProducts(await getRemoteProducts(), { onlyChanged: true });
+      const blockedOffers = results.flatMap((result) => result.synced?.blockedOffers || []);
+      const failed = results.filter((result) => !result.ok && !result.synced?.blockedOffers?.length);
+      send(res, failed.length ? 503 : 200, { ok: !failed.length, checked: results.length, blockedOffers, failed });
+    } catch (error) {
+      console.error('Merchant catalog reconciliation failed', error instanceof Error ? error.message : 'Unknown error');
+      send(res, 503, { ok: false, error: 'Merchant catalog reconciliation failed.' });
+    }
+    return;
+  }
+
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'GET, POST');
     send(res, 405, { ok: false, error: 'Method not allowed.' });
     return;
   }
@@ -147,7 +167,7 @@ export default async function handler(req, res) {
 
   let registrationState = { registeredNow: false };
   try {
-    const { action, product, products, previousProduct } = req.body || {};
+    const { action, product, products } = req.body || {};
 
     registrationState = await ensureMerchantApiRegistration(adminIdentity.email);
 
@@ -165,12 +185,19 @@ export default async function handler(req, res) {
     }
 
     if (action === 'bulk') {
-      if (!Array.isArray(products)) {
-        send(res, 400, { ok: false, error: 'products must be an array.' });
+      const ids = req.body?.productIds ?? (Array.isArray(products) ? products.map((item) => item?.id) : null);
+      if (!Array.isArray(ids) || ids.some((id) => !isProductId(id))) {
+        send(res, 400, { ok: false, error: 'productIds must contain valid catalog IDs.' });
         return;
       }
 
-      const results = await syncAllProducts(products);
+      const requested = new Set(ids);
+      const catalog = (await getRemoteProducts()).filter((item) => requested.has(item.id));
+      const savedIds = new Set(catalog.map((item) => item.id));
+      const results = await syncAllProducts(catalog);
+      for (const productId of requested) {
+        if (!savedIds.has(productId)) results.push({ ok: false, productId, error: 'Product is unavailable in the published catalog.' });
+      }
       const failed = results.filter((result) => !result.ok);
       const pendingRegistration = Boolean(registrationState.registeredNow && failed.length && failed.every((result) => result.status === 401 || result.status === 403));
       send(res, pendingRegistration ? 202 : failed.length ? 207 : 200, {
@@ -185,13 +212,23 @@ export default async function handler(req, res) {
       return;
     }
 
-    if (!product) {
-      send(res, 400, { ok: false, error: 'product is required.' });
+    const productId = req.body?.productId || product?.id;
+    if (!isProductId(productId)) {
+      send(res, 400, { ok: false, error: 'A valid productId is required.' });
       return;
     }
 
-    const synced = await upsertProduct(product, previousProduct);
-    send(res, 200, { ok: true, merchantId: getMerchantSyncConfig().merchantId, synced, registrationState });
+    const savedProduct = await getRemoteProductById(productId);
+    if (!savedProduct) {
+      send(res, 404, { ok: false, error: 'Product is unavailable in the saved catalog.' });
+      return;
+    }
+    const synced = await upsertProduct(savedProduct);
+    const error = synced.blockedOffers?.[0]?.reason;
+    send(res, error ? 207 : 200, {
+      ok: !error, merchantId: getMerchantSyncConfig().merchantId, synced, registrationState,
+      ...(error ? { error } : {}),
+    });
   } catch (error) {
     console.error('Merchant API sync failed', error);
     const status = error?.response?.status || error?.status;

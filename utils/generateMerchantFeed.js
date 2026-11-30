@@ -1,15 +1,15 @@
 import { getProductSlug } from './productSeoData.js';
 import { getMerchantProductId, getVariantProductId } from './merchantProductId.js';
 export { getMerchantProductId };
-import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getVariantAvailability, getVariantUrl } from './productOfferAvailability.js';
+import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getMerchantVariantOptions, getVariantAvailability, getVariantUrl } from './productOfferAvailability.js';
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { collection, getDocs, getFirestore, query, where } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, getDocs, getDocsFromServer, getFirestore, query, where } from 'firebase/firestore';
 import { isCatalogProductPublished } from './catalogVisibility.js';
-import { isTfxV5Band, withVariantPricing } from './catalogPricing.js';
+import { withVariantPricing } from './catalogPricing.js';
 import { getMerchantPricing } from './merchantPricing.js';
 import { withProductReviewSummary } from './productSchema.js';
-import { formatProductName } from './productName.js';
-import { getFanTitle } from './fanListings.js';
+import { getCatalogDescription as buildDescription, getMerchantTitle } from './catalogProductCopy.js';
+export { buildDescription, getMerchantTitle };
 import { getFallbackProductImageUrl } from './productImageFallback.js';
 
 const SITE_URL = (process.env.SITE_URL || process.env.PUBLIC_SITE_URL || process.env.VITE_PUBLIC_SITE_URL || 'https://thefuturex.in').replace(/\/+$/, '');
@@ -32,12 +32,6 @@ const xmlEscape = (value = '') =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-
-const stripHtml = (value = '') =>
-  String(value)
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 const resolveUrl = (value = '') => {
   const url = String(value || '').trim();
@@ -101,25 +95,6 @@ const collectVideos = (product) => {
     .slice(0, 10);
 };
 
-export const buildDescription = (product) => {
-  const shortDescription = stripHtml(product.shortDescription || '');
-  if (shortDescription) return shortDescription.slice(0, 5000);
-
-  const parts = [stripHtml(product.description || '')];
-
-  if (Array.isArray(product.features) && product.features.length > 0) {
-    parts.push(`Features: ${product.features.map(stripHtml).filter(Boolean).join('; ')}.`);
-  }
-
-  const specs = Object.entries(product.specs || {}).filter(([, value]) => String(value || '').trim());
-  if (specs.length > 0) {
-    parts.push(`Specifications: ${specs.map(([key, value]) => `${key}: ${value}`).join('; ')}.`);
-  }
-
-  return parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 5000);
-};
-
-
 const getAvailabilityDate = (product) => {
   const date = String(product.availabilityDate || product.availability_date || '').trim();
   return /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(date) ? date : '';
@@ -139,25 +114,6 @@ const getColors = (product) => {
   return [...new Set(colors.map((color) => String(color || '').trim()).filter(Boolean))];
 };
 
-export const getMerchantTitle = (product) => {
-  if (product.useCatalogTitle) return formatProductName(product.name || product.id);
-  if (isTfxV5Band(product)) {
-    return 'The FutureX AI Smart Band TFX5 - Heart Rate, SPO2 & Fitness Tracker';
-  }
-
-  const fanTitle = getFanTitle(product);
-  if (fanTitle) return fanTitle;
-
-  const title = formatProductName(product.name || product.id);
-  const isHotAndCoolFan = /hot\s*(?:and|&)\s*cool|smart\s*10x\s*air/i.test(`${product.name || ''} ${product.description || ''}`);
-  const model = getSpec(product, ['model', 'model number']);
-  return isHotAndCoolFan && model && !title.toLowerCase().includes(model.toLowerCase())
-    ? `${title} - Model ${model}`
-    : title;
-};
-
-
-
 const withTimeout = (promise, timeoutMs) =>
   Promise.race([
     promise,
@@ -169,7 +125,7 @@ const withTimeout = (promise, timeoutMs) =>
 export const getRemoteProducts = async ({ includeReviews = false, requireReviews = false } = {}) => {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
-  const snapshot = await withTimeout(getDocs(collection(db, 'products')), 6500);
+  const snapshot = await withTimeout(getDocsFromServer(collection(db, 'products')), 6500);
 
   const products = snapshot.docs
     .map((doc) => ({ ...doc.data(), id: doc.id }))
@@ -185,6 +141,12 @@ export const getRemoteProducts = async ({ includeReviews = false, requireReviews
     console.warn('Public review fetch failed; using saved product reviews.');
     return products.map(product => withProductReviewSummary(product));
   }
+};
+
+export const getRemoteProductById = async (id) => {
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const snapshot = await withTimeout(getDocFromServer(doc(getFirestore(app), 'products', id)), 6500);
+  return snapshot.exists() ? { ...snapshot.data(), id: snapshot.id } : null;
 };
 
 export const getRemoteCatalogCategories = async () => {
@@ -214,7 +176,7 @@ const tag = (name, value) => {
   return text ? `    <${name}>${xmlEscape(text)}</${name}>` : '';
 };
 
-const buildSingleProductItem = (product, variant = null) => {
+const buildSingleProductItem = (product, variant = null, variants = []) => {
   if (!isCatalogProductPublished(product)) return '';
   const images = variant?.images?.length ? variant.images.map(resolveUrl).filter(Boolean) : collectImages(product);
   const imageLink = images[0];
@@ -233,7 +195,10 @@ const buildSingleProductItem = (product, variant = null) => {
     '  <item>',
     tag('g:id', variant ? getVariantProductId(product, variant) : getMerchantProductId(product)),
     variant ? tag('g:item_group_id', getMerchantProductId(product)) : '',
-    tag('g:title', variant ? `${getMerchantTitle(product)} - ${variant.name}` : getMerchantTitle(product)),
+    variant ? tag('g:item_group_title', getMerchantTitle(product)) : '',
+    ...getMerchantVariantOptions(product, variant, variants).map(({ name, value }) =>
+      `    <g:variant_option>${tag('g:name', name).trim()}${tag('g:value', value).trim()}</g:variant_option>`),
+    tag('g:title', getMerchantTitle(product, variant)),
     tag('g:description', description),
     tag('g:link', getVariantUrl(product, variant)),
     tag('g:image_link', imageLink),
@@ -265,7 +230,7 @@ export const buildProductItems = (product) => {
   if (!isCatalogProductPublished(product)) return [];
   const variants = getListingVariants(product);
   return variants.length
-    ? variants.map((variant) => buildSingleProductItem(product, variant)).filter(Boolean)
+    ? variants.map((variant) => buildSingleProductItem(product, variant, variants)).filter(Boolean)
     : [buildSingleProductItem(product)].filter(Boolean);
 };
 
@@ -288,8 +253,9 @@ ${items}
 
 export async function generateMerchantFeedCSV(products = undefined) {
   products = products || await getRemoteProducts();
-  const headers = ['id', 'item_group_id', 'title', 'description', 'link', 'image_link', 'additional_image_link', 'video_link', 'availability', 'availability_date', 'price', 'sale_price', 'condition', 'brand', 'product_type', 'google_product_category', 'color', 'material', 'size', 'gender', 'age_group', 'gtin', 'mpn', 'identifier_exists'];
+  const headers = ['id', 'item_group_id', 'title', 'description', 'link', 'image_link', 'additional_image_link', 'video_link', 'availability', 'availability_date', 'price', 'sale_price', 'condition', 'brand', 'product_type', 'google_product_category', 'color', 'material', 'size', 'gender', 'age_group', 'gtin', 'mpn', 'identifier_exists', 'item_group_title', 'variant_option'];
   const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const escapeOption = (value) => value.replace(/[\\,:]/g, '\\$&');
   const rows = products.flatMap((product) => {
     if (!buildProductItems(product).length) return [];
     const variants = getListingVariants(product);
@@ -300,7 +266,7 @@ export async function generateMerchantFeedCSV(products = undefined) {
       const availability = variant ? getVariantAvailability(variant) : getMerchantAvailability(product);
       const { gtin, mpn } = getListingIdentifiers(product, variant);
       return [
-    variant ? getVariantProductId(product, variant) : getMerchantProductId(product), variant ? getMerchantProductId(product) : '', variant ? `${getMerchantTitle(product)} - ${variant.name}` : getMerchantTitle(product), buildDescription(product) || product.name,
+    variant ? getVariantProductId(product, variant) : getMerchantProductId(product), variant ? getMerchantProductId(product) : '', getMerchantTitle(product, variant), buildDescription(product) || product.name,
     getVariantUrl(product, variant), images[0], images.slice(1, 11).join(','),
     collectVideos(product).join(','),
     availability, availability === 'preorder' ? getAvailabilityDate(product) : '',
@@ -309,6 +275,8 @@ export async function generateMerchantFeedCSV(products = undefined) {
     product.googleProductCategory || product.google_product_category || '', variant?.color || getColors(product).join(', '),
     variant?.material || getSpec(product, ['material']), variant ? variant.size : getSpec(product, ['size']), getSpec(product, ['gender']), getSpec(product, ['age group', 'age_group']),
     gtin, mpn, gtin || mpn ? 'yes' : 'no',
+    variant ? getMerchantTitle(product) : '',
+    getMerchantVariantOptions(product, variant, variants).map(({ name, value }) => `${name}:${escapeOption(value)}`).join(','),
   ].map(escape).join(',');
     });
   });

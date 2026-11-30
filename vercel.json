@@ -1,6 +1,10 @@
 {
   "trailingSlash": false,
+  "crons": [{ "path": "/api/merchant-sync", "schedule": "0 21 * * *" }],
   "functions": {
+    "api/merchant-sync.js": {
+      "maxDuration": 60
+    },
     "api/product-page.js": {
       "includeFiles": "dist/{product-shell.html,_catalog/**,product/**}"
     },

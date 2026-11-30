@@ -114,7 +114,7 @@ export const getTp02PlusContent = (product?: Pick<Product, 'name' | 'slug' | 'sp
   return /\btp\s*-?\s*02\s*-?\s*plus\b/i.test(identifiers) || product.slug === 'tfx-breeze-pro' ? TP02_PLUS_CONTENT : null;
 };
 
-export const TP02_PLUS_LISTING_TITLE = "The FutureX TP02 PLUS Bladeless Tower Fan with BLDC Motor & Remote Control";
+export { TP02_PLUS_LISTING_TITLE } from './catalogProductCopy.js';
 
 export const TP02_PLUS_LISTING_DESCRIPTION_HTML = `
   <h2>TP02 Plus at a glance</h2>

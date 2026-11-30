@@ -134,7 +134,7 @@ export const getTp09Content = (product?: Pick<Product, 'name' | 'slug' | 'specs'
   };
 };
 
-export const TP09_PRO_LISTING_TITLE = "The FutureX TP09 PRO Bladeless Hot & Cool Tower Fan with PTC Ceramic Heating, Remote Control, 180° Oscillation & ABS Body";
+export { TP09_PRO_LISTING_TITLE } from './catalogProductCopy.js';
 
 export const TP09_PRO_LISTING_DESCRIPTION_HTML = `
   <h2>TP09 Pro at a glance</h2>

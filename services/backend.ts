@@ -987,7 +987,7 @@ const normalizeProductColors = (product: Product): Product => {
   }, { ...(product.videoByColor || {}) });
 
   const sourceName = displayProduct.name.trim();
-  const storefrontName = getFanTitle(displayProduct) || sourceName;
+  const storefrontName = displayProduct.useCatalogTitle ? sourceName : getFanTitle(displayProduct) || sourceName;
 
   return ensureProductReviews({
     ...pricedProduct,

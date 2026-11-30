@@ -938,12 +938,14 @@ export const AdminDashboard: React.FC = () => {
       if (result.pendingRegistration) {
         setMerchantSyncWarning('');
         scheduleMerchantRetry(`${product.name} inventory update is queued.`, async () => {
-          await syncProductToMerchant(product);
+          const retry = await syncProductToMerchant(product);
+          if (!retry.ok) throw new Error(retry.error || 'Merchant sync failed.');
           setMerchantSyncWarning('');
           setMerchantSyncMessage(`${product.name} inventory synced to Merchant API.`);
         });
         return;
       }
+      if (!result.ok) throw new Error(result.error || 'Merchant sync failed.');
       setMerchantSyncWarning('');
       setMerchantSyncMessage(`${product.name} inventory sent to Merchant API.`);
     } catch (error) {
@@ -1166,14 +1168,14 @@ export const AdminDashboard: React.FC = () => {
       }
 
       try {
-        const merchantResult = backendSyncWarning ? null : await syncProductToMerchant(savedProduct, previousProduct);
+        const merchantResult = backendSyncWarning ? null : await syncProductToMerchant(savedProduct);
         if (merchantResult?.pendingRegistration) {
           setMerchantSyncWarning('');
           scheduleMerchantRetry(`${savedProduct.name} was saved. Initial catalog sync is queued.`, () => syncInitialMerchantCatalog(savedCatalogProducts));
         } else if (merchantResult && !merchantResult.ok) {
           backendSyncWarning = backendSyncWarning
-            ? `${backendSyncWarning} Merchant sync failed.`
-            : 'Merchant sync failed.';
+            ? `${backendSyncWarning} ${merchantResult.error || 'Merchant sync failed.'}`
+            : merchantResult.error || 'Merchant sync failed.';
         } else if (merchantResult) {
           setMerchantSyncWarning('');
           setMerchantSyncMessage(`${savedProduct.name} sent to Merchant API.`);

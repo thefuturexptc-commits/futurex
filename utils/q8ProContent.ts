@@ -96,7 +96,7 @@ const Q8_PRO_CONTENT = {
 export const getQ8ProContent = (product?: Pick<Product, 'name' | 'slug' | 'specs'> & Partial<Pick<Product, 'id'>> | null) =>
   matchesQ8Pro(product) ? Q8_PRO_CONTENT : null;
 
-export const Q8_PRO_TITLE = "The FutureX Q8 PRO Bladeless Tower Fan with Hot & Cool Modes, PTC Heating, Remote Control, 71° Oscillation & 180° Adjustable Head";
+export { Q8_PRO_TITLE } from './catalogProductCopy.js';
 
 export const Q8_PRO_DESCRIPTION_HTML = `
   <h2>Q8 Pro at a glance</h2>

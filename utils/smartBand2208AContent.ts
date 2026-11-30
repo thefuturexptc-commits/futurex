@@ -1,5 +1,5 @@
 export const SMART_BAND_2208A_SLUG = 'tfx-smart-band';
-export const SMART_BAND_2208A_TITLE = "The FutureX TFX 2208A Smart Band – Screenless Fitness Tracker with Heart Rate, SpO2, HRV, Sleep & Stress Monitoring";
+export { SMART_BAND_2208A_TITLE } from './catalogProductCopy.js';
 
 export const SMART_BAND_2208A_DESCRIPTION_HTML = `
   <h2>Screenless fitness and wellness tracking</h2>

@@ -124,7 +124,7 @@ export const getTp12Content = (product?: Pick<Product, 'name' | 'slug' | 'specs'
   return /\btp\s*-?\s*12\b/i.test(identifiers) || product.slug === 'tfx-luxair-pro' ? TP12_CONTENT : null;
 };
 
-export const TP12_LISTING_TITLE = "The FutureX TP12 3-in-1 Bladeless Tower Fan with HEPA Air Purifier & Plasma Purification";
+export { TP12_LISTING_TITLE } from './catalogProductCopy.js';
 
 export const TP12_LISTING_DESCRIPTION_HTML = `
   <h2>TP12 at a glance</h2>

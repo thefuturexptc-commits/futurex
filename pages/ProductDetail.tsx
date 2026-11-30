@@ -1614,7 +1614,8 @@ export const ProductDetail: React.FC = () => {
   const supplementalSpecs = isTp12Listing ? TP12_LISTING_SPECS
     : isTp02ThreeInOneListing ? TP02_THREE_IN_ONE_LISTING_SPECS
     : isTp02PlusListing ? TP02_PLUS_LISTING_SPECS : null;
-  const suppliedProductTitle = isDisplayProProduct ? DISPLAY_PRO_RING_TITLE
+  const suppliedProductTitle = product?.useCatalogTitle ? getProductHeading(product)
+    : isDisplayProProduct ? DISPLAY_PRO_RING_TITLE
     : isTouchSmartRingListing ? TOUCH_SMART_RING_TITLE
     : isStandardBand ? SMART_BAND_2208A_TITLE : '';
   const [loading, setLoading] = useState(true);

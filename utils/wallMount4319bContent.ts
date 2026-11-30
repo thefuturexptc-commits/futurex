@@ -109,7 +109,7 @@ export const get4319bContent = (product?: Pick<Product, 'name' | 'slug' | 'specs
   return /\b4319\s*-?\s*b\b/i.test(identifiers) || product.slug === 'tfx-airwall-pro' ? WALL_MOUNT_4319B_CONTENT : null;
 };
 
-export const WALL_MOUNT_4319B_TITLE = "The FutureX 4319B Bladeless Wall-Mount Fan with Hot & Cool Modes, Remote Control, PTC Ceramic Heating & 9-Hour Timer | Anti-Fire ABS Body";
+export { WALL_MOUNT_4319B_TITLE } from './catalogProductCopy.js';
 
 export const WALL_MOUNT_4319B_DESCRIPTION_HTML = `
   <h2>Wall-Mount Fan at a glance</h2>

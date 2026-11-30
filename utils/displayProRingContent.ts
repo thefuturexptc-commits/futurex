@@ -173,7 +173,7 @@ export const getDisplayProRingContent = (product?: Pick<Product, 'name' | 'slug'
   return /\bdisplay\s+pro\s+smart\s+ring\b|\bq\s*-?\s*11\b/i.test(identifiers) || product.slug === 'tfx-display-pro-smart-ring' || product.slug === 'tfx-display-pro-smart-ring-premium-tracking-with-display-and-wireless-charging' ? DISPLAY_PRO_RING_CONTENT : null;
 };
 
-export const DISPLAY_PRO_RING_TITLE = "The FutureX TFX Display Pro Smart Ring – OLED Touch Display, Heart Rate, SpO2, Sleep & Fitness Tracking";
+export { DISPLAY_PRO_RING_TITLE } from './catalogProductCopy.js';
 
 export const DISPLAY_PRO_RING_DESCRIPTION_HTML = `
   <h2>Display Pro at a glance</h2>

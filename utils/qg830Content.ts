@@ -130,7 +130,7 @@ export const getQg830Content = (product?: Pick<Product, 'name' | 'slug' | 'specs
   return /\bqg\s*-?\s*830\b/i.test(identifiers) || product.slug === 'tfx-smart-10x-air' ? QG830_CONTENT : null;
 };
 
-export const QG830_TITLE = 'The FutureX QG830 Bladeless Tower Fan with Hot & Cool Modes, 10 Cooling Speeds, PTC Ceramic Heating & Remote Control';
+export { QG830_TITLE } from './catalogProductCopy.js';
 
 export const QG830_DESCRIPTION_HTML = `
   <h2>QG830 at a glance</h2>

@@ -124,7 +124,7 @@ export const getTp02ThreeInOneContent = (product?: Pick<Product, 'name' | 'slug'
   return isThreeInOne || product.slug === 'tfx-pureair-3-in-1' ? TP02_THREE_IN_ONE_CONTENT : null;
 };
 
-export const TP02_THREE_IN_ONE_LISTING_TITLE = "The FutureX TFX-TP02 3-in-1 Bladeless Tower Fan with Air Purifier & LED Display | ABS Body";
+export { TP02_THREE_IN_ONE_LISTING_TITLE } from './catalogProductCopy.js';
 
 export const TP02_THREE_IN_ONE_LISTING_DESCRIPTION_HTML = `
   <h2>TFX-TP02 3-in-1 at a glance</h2>

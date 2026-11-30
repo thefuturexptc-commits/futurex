@@ -11,7 +11,7 @@ import { getCatalogCategoryPages } from '../utils/categorySeo.js';
 import { productMatchesSearch } from '../utils/productSearch.ts';
 import { escapeHtml } from '../utils/renderProductPage.js';
 import { mergeProductReviews } from '../utils/productSchema.js';
-import { buildProductInput } from '../services/merchant-api/merchantService.js';
+import { assertMerchantOfferCanBeUpdated, buildProductInput } from '../services/merchant-api/merchantService.js';
 import { getCatalogMrp } from '../utils/catalogPricing.js';
 import { getListingVariants, getVariantUrl } from '../utils/productOfferAvailability.js';
 import { getVariantProductId } from '../utils/merchantProductId.js';
@@ -20,6 +20,7 @@ import { generateSitemaps } from '../utils/generateSitemap.js';
 const product = {
   id: 'p_1772274359863', slug: 'tfx-pureair-3-in-1',
   name: 'My saved title & model', category: 'Smart Fans',
+  useCatalogTitle: true,
   description: '<p>My updated description.</p>', features: ['My added feature'],
   specs: { Material: 'ABS' }, images: ['/images/fan.jpg', '/images/fan-side.jpg'],
   price: 13500, stock: 3, reservedStock: 3,
@@ -113,7 +114,7 @@ test('sale price, title and real reviews are visible and agree with structured d
   assert.equal(reviews.length, 1);
   const ring = { ...product, slug: 'custom-ring', category: 'Smart Rings', price: 4000, mrp: 6000, reviews };
   const html = renderProductPage('<head></head><div id="root"></div>', ring);
-  assert.match(html, /<h1>My saved title &amp; model<\/h1>/);
+  assert.match(html, /<h1>The FutureX My saved title &amp; model<\/h1>/);
   assert.match(html, /<del>INR 6000.00<\/del>/);
   assert.match(html, /Sale price: INR 3800.00/);
   assert.match(html, /Works well\./);
@@ -234,6 +235,7 @@ test('saved product keywords work in metadata and storefront search', () => {
 test('variant pages, grouped markup, and Merchant use the same saved option and preserve the colour offer ID', async () => {
   const ring = {
     ...product, slug: 'example-smart-ring', category: 'Smart Rings', price: 4000, mrp: 6000,
+    shortDescription: 'Previously saved short description.', useCatalogDescription: true,
     variants: [
       { colorName: 'Black', material: 'Steel', images: ['/images/black.jpg'], sizes: [
         { size: '9 - (19.1mm)', stock: 3, priceOverride: 3000, gtin: '4006381333931', mpn: 'BLACK-9' },
@@ -260,11 +262,21 @@ test('variant pages, grouped markup, and Merchant use the same saved option and 
   assert.equal(schema.hasVariant[1].image[0], 'https://thefuturex.in/images/black-10.jpg');
   const black9Input = buildProductInput(ring, black9);
   assert.equal(black9Input.productAttributes.itemGroupId, schema.productGroupID);
+  assert.equal(black9Input.productAttributes.itemGroupTitle, schema.name);
+  assert.equal(black9Input.productAttributes.title, schema.hasVariant[0].name);
+  assert.equal(black9Input.productAttributes.description, 'My updated description.');
+  assert.equal(black9Input.productAttributes.description, schema.hasVariant[0].description);
+  assert.deepEqual(black9Input.productAttributes.variantOptions, [
+    { name: 'color', value: 'Black' }, { name: 'material', value: 'Steel' }, { name: 'size', value: '9' },
+  ]);
   assert.equal(black9Input.productAttributes.link, schema.hasVariant[0].url);
   assert.equal(black9Input.productAttributes.size, '9');
   assert.equal(black9Input.productAttributes.salePrice.amountMicros, '2850000000');
   const xml = await generateMerchantFeedXML([ring]);
   const csv = await generateMerchantFeedCSV([ring]);
+  assert.match(xml, /<g:item_group_title>The FutureX My saved title &amp; model<\/g:item_group_title>/);
+  assert.match(xml, /<g:variant_option><g:name>size<\/g:name><g:value>9<\/g:value><\/g:variant_option>/);
+  assert.ok(csv.includes('"color:Black,material:Steel,size:9"'));
   const sitemaps = await generateSitemaps([ring], [], []);
   for (const variant of getListingVariants(ring)) {
     const url = getVariantUrl(ring, variant);
@@ -276,6 +288,16 @@ test('variant pages, grouped markup, and Merchant use the same saved option and 
   assert.ok(sitemaps.xml.includes('<loc>https://thefuturex.in/product/example-smart-ring/black</loc>'));
   assert.doesNotMatch(sitemaps.xml, /example-smart-ring\/black\?size=15/);
   assert.equal(renderProductPage(shell, ring, 'black', '15'), null);
+});
+
+test('Merchant sync stops before replacing links or moving existing offers between data sources', () => {
+  const input = buildProductInput(product);
+  const current = { dataSource: 'the-api-source', productAttributes: { link: input.productAttributes.link } };
+  assert.doesNotThrow(() => assertMerchantOfferCanBeUpdated(input, current, current.dataSource));
+  assert.throws(() => assertMerchantOfferCanBeUpdated(input, current, 'other-source'), /primary data source/);
+  assert.throws(() => assertMerchantOfferCanBeUpdated(input, {
+    ...current, productAttributes: { link: 'https://thefuturex.in/product/old-url' },
+  }, current.dataSource), /landing URL change/);
 });
 
 test('all dedicated category FAQs are visible before JavaScript and match their schema', () => {

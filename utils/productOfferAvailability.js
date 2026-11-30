@@ -94,6 +94,15 @@ export const getVariantUrl = (product, variant) => {
 
 export const getVariantAvailability = (variant) => variant.stock > 0 ? 'in_stock' : 'out_of_stock';
 
+export const getMerchantVariantOptions = (product, variant, listings = getListingVariants(product)) => {
+  const axes = ['color', 'material', 'size'].filter((key) =>
+    listings.every((item) => item[key]) && new Set(listings.map((item) => String(item[key]).trim().toLowerCase())).size > 1
+  );
+  const combinations = listings.map((item) => JSON.stringify(axes.map((axis) => String(item[axis]).trim().toLowerCase())));
+  if (!axes.length || new Set(combinations).size !== listings.length || axes.some((axis) => !variant?.[axis])) return [];
+  return axes.map((name) => ({ name, value: String(variant[name]).trim().slice(0, 250) }));
+};
+
 export const getValidGtin = (value) => {
   const digits = String(value || '').trim();
   if (!/^(?:\d{8}|\d{12,14})$/.test(digits)) return '';

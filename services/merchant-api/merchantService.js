@@ -1,6 +1,6 @@
 import { isCatalogProductPublished } from '../../utils/catalogVisibility.js';
 import { getMerchantPricing } from '../../utils/merchantPricing.js';
-import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getVariantAvailability, getVariantUrl } from '../../utils/productOfferAvailability.js';
+import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getMerchantVariantOptions, getVariantAvailability, getVariantUrl } from '../../utils/productOfferAvailability.js';
 import { getVariantProductId } from '../../utils/merchantProductId.js';
 import { withVariantPricing } from '../../utils/catalogPricing.js';
 import { getMerchantProductId, getMerchantTitle, buildDescription } from '../../utils/generateMerchantFeed.js';
@@ -8,6 +8,7 @@ import { getFallbackProductImageUrl } from '../../utils/productImageFallback.js'
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { google } from 'googleapis';
 import { Impersonated } from 'google-auth-library';
 
@@ -106,7 +107,7 @@ export const listMerchantProducts = async () => {
   return products;
 };
 
-const ensureProductDataSource = async () => {
+const ensureProductDataSource = async ({ allowCreate = true } = {}) => {
   if (cachedDataSource) return cachedDataSource;
   if (dataSourceInitialization) return dataSourceInitialization;
 
@@ -132,6 +133,7 @@ const ensureProductDataSource = async () => {
       pageToken = page.nextPageToken || '';
     } while (pageToken);
 
+    if (!allowCreate) throw new Error('Configure an existing primary API data source before enabling scheduled sync.');
     const created = await apiRequest({
       version: 'datasources/v1',
       path: `${parent}/dataSources`,
@@ -240,7 +242,7 @@ const toMerchantPrice = (amount) => ({
   currencyCode: 'INR',
 });
 
-export const buildProductInput = (product, variant = null) => {
+export const buildProductInput = (product, variant = null, variants) => {
   if (!isCatalogProductPublished(product)) throw new Error('This product is excluded from the published catalog.');
   if (!product?.id) throw new Error('Product id is required for Merchant sync.');
   const variantImages = (variant?.images || []).map(toAbsoluteUrl).filter(Boolean);
@@ -250,7 +252,7 @@ export const buildProductInput = (product, variant = null) => {
 
   const offer = getMerchantPricing(withVariantPricing(product, variant));
   const productAttributes = {
-    title: variant ? `${getMerchantTitle(product)} - ${variant.name}` : getMerchantTitle(product),
+    title: getMerchantTitle(product, variant),
     description: buildDescription(product) || product.name || product.id,
     link: getVariantUrl(product, variant),
     imageLink,
@@ -263,6 +265,9 @@ export const buildProductInput = (product, variant = null) => {
   if (variant) {
     productAttributes.color = variant.color || variant.name;
     productAttributes.itemGroupId = getMerchantProductId(product);
+    productAttributes.itemGroupTitle = getMerchantTitle(product);
+    const variantOptions = getMerchantVariantOptions(product, variant, variants);
+    if (variantOptions.length) productAttributes.variantOptions = variantOptions;
   }
 
   const additionalImageLinks = images.filter((image) => image !== imageLink).slice(0, 10);
@@ -291,22 +296,47 @@ export const buildProductInput = (product, variant = null) => {
   };
 };
 
-export const upsertProduct = async (product, previousProduct) => {
+const indexProcessedProducts = (products) => new Map(products
+  .filter((product) => product.contentLanguage === 'en' && product.feedLabel === 'IN')
+  .map((product) => [product.offerId, product]));
+
+export const assertMerchantOfferCanBeUpdated = (input, current, dataSource) => {
+  if (!current) return;
+  if (current.dataSource && current.dataSource !== dataSource)
+    throw new Error(`Review the primary data source for offer ${input.offerId} before syncing.`);
+  if (current.productAttributes?.link && current.productAttributes.link !== input.productAttributes.link)
+    throw new Error(`Review the landing URL change for offer ${input.offerId} before syncing.`);
+};
+
+export const upsertProduct = async (product, processedOffers, { onlyChanged = false } = {}) => {
   if (!isCatalogProductPublished(product)) {
-    await deleteProductFromMerchant(product.id);
-    return { merchantId, removed: true, offerId: getMerchantProductId(product) };
+    return { merchantId, skipped: true, offerId: getMerchantProductId(product) };
   }
-  const dataSource = await ensureProductDataSource();
+  const dataSource = await ensureProductDataSource({ allowCreate: !onlyChanged });
+  const currentOffers = processedOffers ?? indexProcessedProducts(await listMerchantProducts());
   const variants = getListingVariants(product);
-  const inputs = variants.length ? variants.map((variant) => ({ variant, input: buildProductInput(product, variant) })) : [{ variant: null, input: buildProductInput(product) }];
+  const inputs = variants.length ? variants.map((variant) => buildProductInput(product, variant, variants)) : [buildProductInput(product)];
+  const version = Date.parse(product.updatedAt);
   const synced = [];
-  for (const { variant, input } of inputs) {
+  const blockedOffers = [];
+  for (const input of inputs) {
+    const current = currentOffers.get(input.offerId);
+    try {
+      assertMerchantOfferCanBeUpdated(input, current, dataSource);
+    } catch (error) {
+      blockedOffers.push({ offerId: input.offerId, reason: error.message });
+      continue;
+    }
+    const currentAttributes = current?.productAttributes;
+    if (onlyChanged && currentAttributes &&
+      Object.entries(input.productAttributes).every(([key, value]) => isDeepStrictEqual(currentAttributes[key], value)) &&
+      (input.productAttributes.salePrice || !currentAttributes.salePrice)) continue;
     const inserted = await apiRequest({
       version: 'products/v1',
       path: `${accountName()}/productInputs:insert`,
       method: 'POST',
       params: { dataSource },
-      data: input,
+      data: Number.isFinite(version) ? { ...input, versionNumber: String(version) } : input,
     });
     synced.push({
       id: inserted.name,
@@ -316,18 +346,12 @@ export const upsertProduct = async (product, previousProduct) => {
       imageCount: 1 + Number(input.productAttributes.additionalImageLinks?.length || 0),
     });
   }
-  const previousOffers = previousProduct?.id === product.id
-    ? getListingVariants(previousProduct).map((variant) => getVariantProductId(previousProduct, variant))
-    : [];
-  if (variants.length) previousOffers.push(getMerchantProductId(product));
-  const currentOffers = new Set(inputs.map(({ input }) => input.offerId));
-  for (const offerId of new Set(previousOffers)) {
-    if (!currentOffers.has(offerId)) await deleteMerchantOffer(offerId, dataSource);
-  }
-  return { merchantId, dataSource, variantsSynced: synced.length, products: synced };
+  return { merchantId, dataSource, variantsSynced: synced.length, products: synced, blockedOffers };
 };
 
-export const syncAllProducts = async (products = []) => {
+export const syncAllProducts = async (products = [], options = {}) => {
+  if (!products.length) return [];
+  const currentOffers = indexProcessedProducts(await listMerchantProducts());
   const results = new Array(products.length);
   let nextIndex = 0;
   const worker = async () => {
@@ -335,16 +359,9 @@ export const syncAllProducts = async (products = []) => {
       const index = nextIndex++;
       const product = products[index];
       try {
-        if (!isCatalogProductPublished(product)) {
-          try {
-            await deleteProductFromMerchant(product.id);
-          } catch (error) {
-            if (error?.response?.status !== 404) throw error;
-          }
-          results[index] = { ok: true, productId: product.id, deleted: true };
-        } else {
-          results[index] = { ok: true, productId: product.id, synced: await upsertProduct(product) };
-        }
+        const synced = await upsertProduct(product, currentOffers, options);
+        const error = synced.blockedOffers?.[0]?.reason;
+        results[index] = { ok: !error, productId: product.id, synced, ...(error ? { error } : {}) };
       } catch (error) {
         results[index] = {
           ok: false,

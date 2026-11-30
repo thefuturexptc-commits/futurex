@@ -11,7 +11,7 @@ export const correctRingModel = (product: Product): Product => {
   ]));
   return {
     ...product,
-    name: replaceR11(product.name)
+    name: product.useCatalogTitle ? product.name : replaceR11(product.name)
       .replace(/\bRing\s+Pro(?:\s+Smart\s+Ring)?\b/gi, 'Smart Ring')
       .replace(/\bSmart Ring\s*–\s*Smart Ring\b/gi, 'Smart Ring'),
     ...(product.modelNumber ? { modelNumber: replaceR11(product.modelNumber) } : {}),

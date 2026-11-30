@@ -171,7 +171,7 @@ export const getTouchSmartRingContent = (product?: Pick<Product, 'name' | 'slug'
   return /\btouch\s+smart\s+ring\b|\br\s*-?\s*08\b/i.test(identifiers) || product.slug === 'tfx-touch-smart-ring' ? TOUCH_SMART_RING_CONTENT : null;
 };
 
-export const TOUCH_SMART_RING_TITLE = "The FutureX TFX Touch Smart Ring – Fitness Tracker with Touch Control, Heart Rate, SpO2 & Sleep Monitoring";
+export { TOUCH_SMART_RING_TITLE } from './catalogProductCopy.js';
 
 export const TOUCH_SMART_RING_DESCRIPTION_HTML = `
   <h2>Touch Smart Ring at a glance</h2>

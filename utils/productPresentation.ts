@@ -9,16 +9,8 @@ import { getProductDetailContent } from './productDetailContent.ts';
 import { correctRingModel, getProductModelNumbers } from './productModel.ts';
 import { getProductFaqs, getProductWarranty } from './productFaqs.ts';
 import { buildFaqSchema } from './faqSchema.js';
-import { getQ8ProContent, Q8_PRO_TITLE } from './q8ProContent.ts';
-import { get4319bContent, WALL_MOUNT_4319B_TITLE } from './wallMount4319bContent.ts';
-import { QG830_TITLE } from './qg830Content.ts';
-import { TP09_PRO_LISTING_TITLE } from './tp09ProContent.ts';
-import { TP02_PLUS_LISTING_TITLE } from './tp02PlusContent.ts';
-import { TP12_LISTING_TITLE } from './tp12Content.ts';
-import { TP02_THREE_IN_ONE_LISTING_TITLE } from './tp02ThreeInOneContent.ts';
-import { DISPLAY_PRO_RING_TITLE } from './displayProRingContent.ts';
-import { TOUCH_SMART_RING_TITLE } from './touchSmartRingContent.ts';
-import { SMART_BAND_2208A_SLUG, SMART_BAND_2208A_TITLE, SMART_BAND_2208A_SPECS } from './smartBand2208AContent.ts';
+import { getCatalogDescription, getCatalogHeading, getMerchantTitle } from './catalogProductCopy.js';
+import { SMART_BAND_2208A_SLUG, SMART_BAND_2208A_SPECS } from './smartBand2208AContent.ts';
 import { SMART_SLEEP_MONITOR_SLUG, SMART_SLEEP_MONITOR_SPECS } from './smartSleepMonitoringContent.ts';
 
 const categoryPaths: Record<string, string> = {
@@ -45,22 +37,7 @@ export const buildBreadcrumbSchema = (items: Array<{ name: string; url: string }
   })),
 });
 
-const listingTitles: Record<string, string> = {
-  'tfx-smart-10x-air': QG830_TITLE,
-  'tfxhot-and-coolair-pro': TP09_PRO_LISTING_TITLE,
-  'tfx-breeze-pro': TP02_PLUS_LISTING_TITLE,
-  'tfx-luxair-pro': TP12_LISTING_TITLE,
-  'tfx-pureair-3-in-1': TP02_THREE_IN_ONE_LISTING_TITLE,
-  'tfx-display-pro-smart-ring': DISPLAY_PRO_RING_TITLE,
-  'tfx-touch-smart-ring': TOUCH_SMART_RING_TITLE,
-  [SMART_BAND_2208A_SLUG]: SMART_BAND_2208A_TITLE,
-};
-
-export const getProductHeading = (product: Product) =>
-  product.useCatalogTitle ? product.name :
-    getQ8ProContent(product) ? Q8_PRO_TITLE :
-    get4319bContent(product) ? WALL_MOUNT_4319B_TITLE :
-      listingTitles[getProductSlug(product)] || product.name;
+export const getProductHeading = getCatalogHeading;
 
 const availabilityNames = {
   in_stock: ['InStock', 'In stock'],
@@ -109,7 +86,7 @@ export const getProductPresentation = (input: Product, colorSlug = '', sizeKey =
   const merchantGroupId = getMerchantProductId(product);
   const shared = {
     name,
-    description: overview,
+    description: getCatalogDescription(product) || overview,
     brand: { '@type': 'Brand', name: product.brand || 'TheFutureX' },
     category: category.name,
     ...(model ? { model } : {}),
@@ -135,6 +112,7 @@ export const getProductPresentation = (input: Product, colorSlug = '', sizeKey =
     '@id': groupId,
     url: groupUrl,
     ...shared,
+    name: getMerchantTitle(product),
     image: seo.images,
     ...reviews,
     productGroupID: merchantGroupId,
@@ -147,7 +125,7 @@ export const getProductPresentation = (input: Product, colorSlug = '', sizeKey =
         '@type': 'Product',
         '@id': variantUrl + '#product',
         ...shared,
-        name: name + ' – ' + item.name,
+        name: getMerchantTitle(product, item),
         url: variantUrl,
         sku: item.sku || getVariantProductId(product, item),
         image: getImages(item),

@@ -102,6 +102,9 @@ try {
       const ids = getListingIdentifiers(product, variant);
       const fields = {
         item_group_id: [groupId, api.productAttributes.itemGroupId],
+        item_group_title: [group.name, api.productAttributes.itemGroupTitle],
+        title: [child.name, api.productAttributes.title],
+        description: [child.description, api.productAttributes.description],
         link: [url, api.productAttributes.link],
         image_link: [child.image[0], api.productAttributes.imageLink],
         availability: [availability, api.productAttributes.availability.toLowerCase()],
@@ -116,6 +119,10 @@ try {
         assert.equal(csvItem[key], expected, id + ' CSV ' + key);
         assert.equal(actual, expected, id + ' API ' + key);
       }
+      const optionTags = [...xmlItem.matchAll(/<g:variant_option><g:name>([^<]*)<\/g:name><g:value>([^<]*)<\/g:value><\/g:variant_option>/g)]
+        .map(([, name, value]) => ({ name: fromXml(name), value: fromXml(value) }));
+      assert.deepEqual(optionTags, api.productAttributes.variantOptions || [], id);
+      assert.equal(csvItem.variant_option, optionTags.map(({ name, value }) => name + ':' + value.replace(/[\\,:]/g, '\\$&')).join(','), id);
       assert.equal(child.gtin || '', ids.gtin, id);
       assert.equal(child.mpn || '', ids.mpn, id);
       for (const [key, amount, apiPrice] of [
@@ -134,8 +141,10 @@ try {
     }
     console.log(slug + ': ' + variants.length + ' options verified');
   }
-  await mkdir('docs', { recursive: true });
-  await writeFile('docs/variant-verification.csv', report.map((row) => row.map(csvCell).join(',')).join('\n') + '\n', 'utf8');
+  if (!process.argv.includes('--check')) {
+    await mkdir('docs', { recursive: true });
+    await writeFile('docs/variant-verification.csv', report.map((row) => row.map(csvCell).join(',')).join('\n') + '\n', 'utf8');
+  }
   console.log((report.length - 1) + ' variants verified across initial HTML, JSON-LD, sitemap, XML, CSV and Merchant API payload construction.');
   process.exit(0);
 } catch (error) {
