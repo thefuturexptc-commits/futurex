@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useMemo, useState, useCallback, useRef } from 'react';
-import { useParams, useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
-import { CatalogPrerender, hasCatalogPrerender } from '../components/CatalogPrerender';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { LoadingFallback } from '../components/LoadingFallback';
 import { Product, ProductColor, ProductPublicReview } from '../types';
 import { useCart } from '../context/CartContext';
@@ -1583,7 +1582,6 @@ const RevealOnScroll: React.FC<{
 };
 
 export const ProductDetail: React.FC = () => {
-  const { pathname } = useLocation();
   const { id, color: colorSlug } = useParams<{ id: string; color?: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -2370,7 +2368,6 @@ export const ProductDetail: React.FC = () => {
   }
 
   if (error || !product) {
-    if (hasCatalogPrerender(pathname)) return <CatalogPrerender />;
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4">
         <p className="text-2xl font-bold text-white">Product Not Found</p>

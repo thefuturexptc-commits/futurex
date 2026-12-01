@@ -1,6 +1,5 @@
-import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Routes, Route, Navigate, BrowserRouter, useLocation } from 'react-router-dom';
-import { hasCatalogPrerender } from './components/CatalogPrerender';
 import { categoryPages, getCatalogCategoryPages } from './utils/categorySeo.js';
 import { getCatalogCategoryRows } from './services/backend';
 import { ThemeProvider } from './context/ThemeContext';
@@ -236,15 +235,8 @@ const getRouteSeo = (pathname: string) => {
 
 const RouteSeo: React.FC = () => {
   const { pathname } = useLocation();
-  const initialPath = useRef(pathname);
-
   useEffect(() => {
     const cleanPath = pathname.replace(/\/+$/, '') || '/';
-    if (initialPath.current === pathname && hasCatalogPrerender(pathname)) {
-      initialPath.current = '';
-      return;
-    }
-    initialPath.current = '';
     removePageScopedJsonLd();
     if (!cleanPath.startsWith('/product/')) removeProductSocialMetadata();
 

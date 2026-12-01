@@ -6,7 +6,7 @@ import { fanGuideRoutes } from '../utils/fanGuideRoutes.js';
 import { SITE_URL, mergeProductSeoRecords, resolveUrl } from '../utils/productSeoData.js';
 import { generateSitemaps, getRemotePublishedBlogPosts } from '../utils/generateSitemap.js';
 import { generateMerchantFeedXML, generateMerchantFeedCSV, getRemoteCatalogCategories, getRemoteProducts } from '../utils/generateMerchantFeed.js';
-import { homepageFaqs, homepageFaqSchema } from '../utils/homepageFaqs.js';
+import { homepageFaqSchema } from '../utils/homepageFaqs.js';
 import { renderProductPage } from '../utils/renderProductPage.js';
 import { getColorVariants, getListingVariants } from '../utils/productOfferAvailability.js';
 import { getProductSlug } from '../utils/productSeoData.js';
@@ -44,25 +44,6 @@ const htmlEscape = (value = '') =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-
-const textOnly = (value = '') =>
-  String(value || '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const truncate = (value = '', maxLength = 220) => {
-  const text = textOnly(value);
-  if (text.length <= maxLength) return text;
-  const clipped = text.slice(0, maxLength + 1);
-  const lastSpace = clipped.lastIndexOf(' ');
-  return `${clipped.slice(0, lastSpace > 100 ? lastSpace : maxLength).replace(/[,.;&:!?-]+$/, '').trim()}.`;
-};
-
-const formatPrice = (value = 0) => {
-  const price = Number(value || 0);
-  return price > 0 ? `₹${price.toLocaleString('en-IN')}` : 'Check price';
-};
 
 import { getCatalogCategoryPages } from '../utils/categorySeo.js';
 import { renderCategoryPage } from '../utils/renderCategoryPage.js';
@@ -127,100 +108,6 @@ const upsertTag = (html, pattern, tag) => {
   if (pattern.test(html)) return html.replace(pattern, tag);
   return html.replace('</head>', `    ${tag}\n  </head>`);
 };
-
-const injectStaticRoot = (html, bodyHtml) => {
-  // Show useful content before React starts, including when scripts are disabled.
-  const staticHtml = `<div id="root"><div class="seo-prerendered-page">${bodyHtml}</div></div>`;
-  return html
-    .replace(/<noscript>\s*<main\b[\s\S]*?<\/noscript>/gi, '')
-    .replace(/<div id="root"><\/div>/i, staticHtml);
-};
-
-const buildProductCards = (products = [], limit = 8) =>
-  products
-    .slice(0, limit)
-    .map((product) => {
-      const url = getProductUrl(product);
-      const image = resolveUrl(product.image || product.images?.[0] || DEFAULT_IMAGE);
-      const description = truncate(product.description, 120);
-      return `
-        <article class="seo-product-card">
-          <a href="${htmlEscape(url)}">
-            <img src="${htmlEscape(image)}" alt="${htmlEscape(product.name)}" loading="lazy" decoding="async" />
-            <h3>${htmlEscape(product.name)}</h3>
-          </a>
-          <p>${htmlEscape(description)}</p>
-          <p><strong>${htmlEscape(formatPrice(product.price))}</strong></p>
-        </article>`;
-    })
-    .join('');
-
-const buildStaticStyles = () => `
-  <style id="seo-prerendered-style">
-    .seo-prerendered-page{font-family:Arial,sans-serif;background:#fff;color:#0f172a;line-height:1.6}
-    .seo-prerendered-page a{color:#0369a1;text-decoration:none}
-    .seo-prerendered-page main{max-width:1180px;margin:0 auto;padding:32px 20px}
-    .seo-prerendered-page h1{font-size:clamp(2rem,5vw,4.5rem);line-height:1.05;margin:0 0 16px}
-    .seo-prerendered-page h2{font-size:clamp(1.35rem,3vw,2.25rem);line-height:1.15;margin:24px 0 12px}
-    .seo-prerendered-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:24px}
-    .seo-product-card{border:1px solid #dbe7ea;border-radius:12px;padding:16px;background:#f8fbfb}
-    .seo-product-card img{display:block;width:100%;height:180px;object-fit:contain;background:#fff;border-radius:8px}
-    .seo-faq details{border:1px solid #dbe7ea;border-radius:10px;margin:10px 0;padding:14px;background:#fff}
-  </style>`;
-
-const buildHomeStaticHtml = (products = []) => {
-  const featured = products.slice(0, 8);
-  return `${buildStaticStyles()}
-    <main>
-      <h1>TheFutureX Smart Wearables and Connected Lifestyle Products</h1>
-      <p>Shop smart bands, smart rings, smart fans, and monitoring wearables from TheFutureX. Compare everyday tracking, sleep insights, app connectivity, airflow comfort, and practical connected technology for modern living.</p>
-      <section>
-        <h2>Featured TheFutureX Products</h2>
-        <div class="seo-prerendered-grid">${buildProductCards(featured)}</div>
-      </section>
-      <section>
-        <h2>Shop by Category</h2>
-        <ul>
-          <li><a href="/smart-bands">Smart Bands</a></li>
-          <li><a href="/smart-rings">Smart Rings</a></li>
-          <li><a href="/bladeless-fan">Bladeless Fans</a></li>
-          <li><a href="/smart-monitoring">Smart Monitoring</a></li>
-          <li><a href="/blog">Blog</a></li>
-        </ul>
-      </section>
-      <section class="seo-faq">
-        <h2>Frequently Asked Questions</h2>
-        ${homepageFaqs.map(({ question, answer }) => `<details><summary>${htmlEscape(question)}</summary><p>${htmlEscape(answer)}</p></details>`).join('')}
-      </section>
-    </main>`;
-};
-
-const buildBlogIndexStaticHtml = () => {
-  const posts = Object.entries(blogPages)
-    .filter(([route]) => route !== 'blog' && !unlistedJournalPaths.has(`/${route}`))
-    .map(([route, page]) => `<li><a href="/${htmlEscape(route)}">${htmlEscape(page.title)}</a></li>`)
-    .join('');
-
-  return `${buildStaticStyles()}
-    <main>
-      <h1>TheFutureX Blog</h1>
-      <p>Explore TheFutureX smart wearable guides, smart band articles, smart ring articles, smart fan guides, heart rate monitoring posts, and sleep tracking resources.</p>
-      <section>
-        <h2>Latest Blog Guides</h2>
-        <ul>${posts}</ul>
-      </section>
-    </main>`;
-};
-
-const buildBlogPostStaticHtml = (page) => `${buildStaticStyles()}
-    <main>
-      <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/blog">Blog</a> / <span>${htmlEscape(page.title)}</span></nav>
-      <article>
-        <h1>${htmlEscape(page.title)}</h1>
-        <p>${htmlEscape(page.description)}</p>
-        ${page.post ? `<img src="${htmlEscape(page.post.image)}" alt="The FutureX AI Smart Band TFX5" />${page.post.contentHtml}` : '<p>Read this TheFutureX guide for practical smart wearable context, product education, and buying support.</p>'}
-      </article>
-    </main>`;
 
 const crawlerDisallowRules = [
   '/admin',
@@ -353,7 +240,7 @@ const getRouteHtml = (route) => {
       image: DEFAULT_IMAGE,
       jsonLd: `${buildHomepageJsonLd()}\n    <script id="homepage-faq-json-ld" type="application/ld+json">${JSON.stringify(homepageFaqSchema)}</script>`,
     });
-    return injectStaticRoot(html, buildHomeStaticHtml(productRecords));
+    return html;
   }
 
   if (Object.hasOwn(categoryPages, route)) return renderCategoryPage(baseHtml, route, productRecords, categoryPages);
@@ -375,7 +262,7 @@ const getRouteHtml = (route) => {
         author: { '@type': 'Organization', name: 'TheFutureX' },
       }).replace(/</g, '\\u003c')}</script>` : '',
     });
-    return injectStaticRoot(html, route === 'blog' ? buildBlogIndexStaticHtml() : buildBlogPostStaticHtml(blogPage));
+    return html;
   }
 
   const infoPage = infoPages[route];
@@ -386,7 +273,7 @@ const getRouteHtml = (route) => {
       url: `${SITE_URL}/${route}`,
       image: DEFAULT_IMAGE,
     });
-    return injectStaticRoot(html, `${buildStaticStyles()}<main><h1>${htmlEscape(infoPage.label)}</h1><p>${htmlEscape(infoPage.label)} information and guidance from TheFutureX.</p></main>`);
+    return html;
   }
 
   const publicPage = publicPages[route];
@@ -397,7 +284,7 @@ const getRouteHtml = (route) => {
       url: `${SITE_URL}/${route}`,
       image: DEFAULT_IMAGE,
     });
-    return injectStaticRoot(html, `${buildStaticStyles()}<main><h1>${htmlEscape(publicPage.label)}</h1><p>${htmlEscape(publicPage.label)} from TheFutureX.</p></main>`);
+    return html;
   }
 
   return baseHtml;
