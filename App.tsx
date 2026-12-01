@@ -494,7 +494,7 @@ const App: React.FC = () => {
                 <Header />
                 <CartDrawer />
                 <main className="site-main-content flex-grow">
-                  <Suspense fallback={<LoadingFallback />}>
+                  <Suspense fallback={null}>
                     <Routes>
                       <Route path="/" element={<Home />} />
 

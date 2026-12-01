@@ -315,8 +315,8 @@ const HOME_BANNER_SLIDES = [
     mediaHref: bladelessFanBanner.featuredHref,
     image: '/images/q8-pro-bladeless-home-banner.webp',
     alt: 'TheFutureX Q8 PRO bladeless fan with hot and cool modes, remote control and adjustable head',
-    imageWidth: 5000,
-    imageHeight: 2500,
+    imageWidth: 2400,
+    imageHeight: 1200,
     aspectRatio: '2 / 1',
     duration: 9000,
   },
@@ -325,8 +325,8 @@ const HOME_BANNER_SLIDES = [
     href: '/smart-bands',
     image: '/images/tfx5-smart-band-home-banner.webp',
     alt: 'TheFutureX TFX5 AI Smart Band with a black display and metal strap',
-    imageWidth: 5000,
-    imageHeight: 2500,
+    imageWidth: 2400,
+    imageHeight: 1200,
     aspectRatio: '2 / 1',
     duration: 14000,
   },
@@ -442,8 +442,9 @@ const HomeBanner: React.FC = () => {
               width={slide.imageWidth ?? 1983}
               height={slide.imageHeight ?? 793}
               className="absolute inset-0 h-full w-full object-contain"
+              loading="eager"
               fetchPriority="high"
-              decoding="async"
+              decoding="sync"
             />
           ) : null}
         </Link>
