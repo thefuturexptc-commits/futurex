@@ -450,30 +450,6 @@ const HomeBanner: React.FC = () => {
             />
           ) : null}
         </Link>
-        <div className="home-hero-arrows" aria-label="Browse homepage banners">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              moveSlide(-1);
-            }}
-            aria-label={`Previous banner, currently ${slide.title}`}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              moveSlide(1);
-            }}
-            aria-label={`Next banner, currently ${slide.title}`}
-          >
-            ›
-          </button>
-        </div>
         <div className="absolute inset-x-0 bottom-4 z-[12] flex justify-center gap-2" aria-label="Homepage banner slides">
           {HOME_BANNER_SLIDES.map((banner, index) => (
             <button
