@@ -14,7 +14,6 @@ import { getProductFallbackImage } from '../utils/productImages';
 import homeCollectionBandImage from '../assets/images/home-collection-bands-banner.webp';
 import homeCollectionRingImage from '../assets/images/home-collection-rings-banner.webp';
 import homeCollectionFanImage from '../assets/images/home-collection-fans-banner.webp';
-import smartRingsBanner from '../assets/images/smart-rings-main-banner.webp';
 import tfxV5BannerOne from '../assets/images/tfx-v5-banner-01.webp';
 import tfxV5BannerTwo from '../assets/images/tfx-v5-banner-02.webp';
 import { homepageFaqs } from '../services/seo';
@@ -334,8 +333,11 @@ const HOME_BANNER_SLIDES = [
     title: 'Smart Rings',
     href: '/smart-rings',
     mediaHref: smartRingBanner.featuredHref,
-    image: smartRingsBanner,
-    alt: smartRingBanner.alt,
+    image: '/images/futurex-smart-ring-home-banner.webp',
+    alt: 'TheFutureX smart ring tracks calories and fitness activity with a rose gold display',
+    imageWidth: 1200,
+    imageHeight: 600,
+    aspectRatio: '2 / 1',
     duration: 6500,
   },
 ];
