@@ -28,8 +28,8 @@ const catalogStartupHead = `
     var preview = document.getElementById('seo-prerender');
     if (!root || !preview || !window.MutationObserver) return;
     var observer = new MutationObserver(function () {
-      var heading = root.querySelector('h1');
-      if (heading && heading.textContent.trim()) {
+      var pageContent = root.querySelector('main.site-main-content > *');
+      if (pageContent) {
         preview.remove();
         observer.disconnect();
       }
