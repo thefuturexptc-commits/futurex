@@ -1,7 +1,7 @@
 import { isCatalogProductPublished } from '../../utils/catalogVisibility.js';
 import { getMerchantPricing } from '../../utils/merchantPricing.js';
 import { getListingIdentifiers, getListingVariants, getMerchantAvailability, getMerchantVariantOptions, getVariantAvailability, getVariantUrl } from '../../utils/productOfferAvailability.js';
-import { getMerchantListingId, getMerchantListingOptions } from '../../utils/merchantListingOptions.js';
+import { getMerchantListingId, getMerchantListingOptions, getStaleColorOnlyRingOfferIds, isManagedColorOnlyRing } from '../../utils/merchantListingOptions.js';
 import { withVariantPricing } from '../../utils/catalogPricing.js';
 import { getMerchantProductId, getMerchantTitle, buildDescription } from '../../utils/generateMerchantFeed.js';
 import { getFallbackProductImageUrl } from '../../utils/productImageFallback.js';
@@ -306,14 +306,15 @@ export const assertMerchantOfferCanBeUpdated = (input, current, dataSource) => {
     throw new Error(`Review the landing URL change for offer ${input.offerId} before syncing.`);
 };
 
-export const upsertProduct = async (product, processedOffers, { onlyChanged = false } = {}) => {
+export const upsertProduct = async (product, processedOffers, { onlyChanged = false, pruneRingSizeOffers = true } = {}) => {
   if (!isCatalogProductPublished(product)) {
     return { merchantId, skipped: true, offerId: getMerchantProductId(product) };
   }
   const dataSource = await ensureProductDataSource({ allowCreate: !onlyChanged });
   const currentOffers = processedOffers ?? indexProcessedProducts(await listMerchantProducts());
   const variants = getListingVariants(product);
-  const inputs = getMerchantListingOptions(product, variants).map((variant) => buildProductInput(product, variant, variants));
+  const listingVariants = getMerchantListingOptions(product, variants);
+  const inputs = listingVariants.map((variant) => buildProductInput(product, variant, listingVariants));
   const version = Date.parse(product.updatedAt);
   const synced = [];
   const blockedOffers = [];
@@ -344,7 +345,17 @@ export const upsertProduct = async (product, processedOffers, { onlyChanged = fa
       imageCount: 1 + Number(input.productAttributes.additionalImageLinks?.length || 0),
     });
   }
-  return { merchantId, dataSource, variantsSynced: synced.length, products: synced, blockedOffers };
+  const removedSizeOffers = [];
+  if (pruneRingSizeOffers && isManagedColorOnlyRing(product) && inputs.length === 3 && blockedOffers.length === 0) {
+    const expectedIds = new Set(inputs.map((input) => input.offerId));
+    const staleIds = getStaleColorOnlyRingOfferIds(product, currentOffers, expectedIds, dataSource);
+    for (const staleId of staleIds) {
+      await deleteMerchantOffer(staleId, dataSource);
+      removedSizeOffers.push(staleId);
+    }
+  }
+
+  return { merchantId, dataSource, variantsSynced: synced.length, products: synced, blockedOffers, removedSizeOffers };
 };
 
 export const syncAllProducts = async (products = [], options = {}) => {

@@ -228,8 +228,9 @@ const buildSingleProductItem = (product, variant = null, variants = []) => {
 export const buildProductItems = (product) => {
   if (!isCatalogProductPublished(product)) return [];
   const variants = getListingVariants(product);
-  return getMerchantListingOptions(product, variants)
-    .map((variant) => buildSingleProductItem(product, variant, variants)).filter(Boolean);
+  const listingVariants = getMerchantListingOptions(product, variants);
+  return listingVariants
+    .map((variant) => buildSingleProductItem(product, variant, listingVariants)).filter(Boolean);
 };
 
 export const buildProductItem = (product) => buildProductItems(product).join('\n');
@@ -274,7 +275,7 @@ export async function generateMerchantFeedCSV(products = undefined) {
     variant?.material || getSpec(product, ['material']), variant ? variant.size : getSpec(product, ['size']), getSpec(product, ['gender']), getSpec(product, ['age group', 'age_group']),
     gtin, mpn, gtin || mpn ? 'yes' : 'no',
     variant ? getMerchantTitle(product) : '',
-    getMerchantVariantOptions(product, variant, variants).map(({ name, value }) => `${name}:${escapeOption(value)}`).join(','),
+      getMerchantVariantOptions(product, variant, items).map(({ name, value }) => `${name}:${escapeOption(value)}`).join(','),
   ].map(escape).join(',');
     });
   });

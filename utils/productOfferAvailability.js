@@ -96,7 +96,7 @@ export const getVariantAvailability = (variant) => variant.stock > 0 ? 'in_stock
 
 export const getMerchantVariantOptions = (product, variant, listings = getListingVariants(product)) => {
   const axes = ['color', 'material', 'size'].filter((key) =>
-    listings.every((item) => item[key]) && new Set(listings.map((item) => String(item[key]).trim().toLowerCase())).size > 1
+    listings.every((item) => item?.[key]) && new Set(listings.map((item) => String(item[key]).trim().toLowerCase())).size > 1
   );
   const combinations = listings.map((item) => JSON.stringify(axes.map((axis) => String(item[axis]).trim().toLowerCase())));
   if (!axes.length || new Set(combinations).size !== listings.length || axes.some((axis) => !variant?.[axis])) return [];

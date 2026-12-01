@@ -4,7 +4,7 @@ import { getCatalogOffer, getAutomaticOfferItemPricing, getCatalogMrp, isQ8Pro }
 import { getMerchantPricing } from '../utils/merchantPricing.js';
 import { buildProductItem, generateMerchantFeedCSV } from '../utils/generateMerchantFeed.js';
 import { buildProductInput } from '../services/merchant-api/merchantService.js';
-import { getMerchantListingOptions } from '../utils/merchantListingOptions.js';
+import { getMerchantListingOptions, getStaleColorOnlyRingOfferIds } from '../utils/merchantListingOptions.js';
 import { getMerchantReviewSkus } from '../utils/generateMerchantFeed.js';
 
 const base = { id: 'test-product', slug: 'test-product', name: 'Test product', category: 'Accessories', price: 1000, mrp: 2000, stock: 5, images: ['https://example.test/product.webp'] };
@@ -56,13 +56,14 @@ test('Merchant product inputs send availability without a sell-on-Google quantit
   }
 });
 
-test('ring Merchant listings keep the approved offer and add every configured color and size', async () => {
+test('ring Merchant listings submit one representative offer per color and keep the pinned offer ID', async () => {
   const product = {
     ...base, id: 'p_1772611457450_saczr', slug: 'tfx-touch-smart-ring', category: 'Smart Rings',
     name: 'TheFutureX TFX Touch Smart Ring',
     variants: [
-      { colorName: 'Black', sizes: [{ size: '9', stock: 4 }, { size: '10', stock: 2 }] },
-      { colorName: 'Silver', sizes: [{ size: '9', stock: 3 }, { size: '10', stock: 1 }] },
+      { colorName: 'Black', sizes: [{ size: '9', stock: 4 }, { size: '10', stock: 2, images: ['https://example.test/black-ring.webp'] }] },
+      { colorName: 'Silver', sizes: [{ size: '9', stock: 3 }, { size: '10', stock: 1, images: ['https://example.test/silver-ring.webp'] }] },
+      { colorName: 'Gold', sizes: [{ size: '9', stock: 2 }, { size: '10', stock: 5, images: ['https://example.test/gold-ring.webp'] }] },
     ],
   };
   const expectedId = 'p-1772611457450-saczr-black-size-10';
@@ -71,16 +72,45 @@ test('ring Merchant listings keep the approved offer and add every configured co
   const xml = buildProductItem(product);
   const csv = await generateMerchantFeedCSV([product]);
   assert.ok(ids.includes(expectedId));
-  assert.equal(new Set(ids).size, 4);
+  assert.equal(new Set(ids).size, 3);
   assert.deepEqual(getMerchantReviewSkus(product), ids);
-  assert.equal((xml.match(/<item>/g) || []).length, 4);
+  assert.equal((xml.match(/<item>/g) || []).length, 3);
   assert.match(xml, /<g:id>p-1772611457450-saczr-black-size-10<\/g:id>/);
-  assert.match(xml, /<g:title>The FutureX TFX Touch Smart Ring[^<]*Black \/ 9<\/g:title>/);
-  assert.match(xml, /<g:title>The FutureX TFX Touch Smart Ring[^<]*Silver \/ 10<\/g:title>/);
+  assert.match(xml, /<g:title>The FutureX TFX Touch Smart Ring[^<]*Black<\/g:title>/);
+  assert.match(xml, /<g:title>The FutureX TFX Touch Smart Ring[^<]*Silver<\/g:title>/);
+  assert.match(xml, /<g:title>The FutureX TFX Touch Smart Ring[^<]*Gold<\/g:title>/);
+  assert.doesNotMatch(xml, /<g:title>[^<]*\/ 10<\/g:title>/);
   assert.match(xml, /<g:color>Black<\/g:color>/);
   assert.match(xml, /<g:color>Silver<\/g:color>/);
-  assert.match(csv, /\?size=9/);
+  assert.equal((xml.match(/<g:size>10<\/g:size>/g) || []).length, 3);
+  assert.match(xml, /<g:variant_option><g:name>color<\/g:name><g:value>Black<\/g:value><\/g:variant_option>/);
+  assert.match(xml, /<g:image_link>https:\/\/example\.test\/black-ring\.webp<\/g:image_link>/);
+  assert.match(xml, /<g:image_link>https:\/\/example\.test\/silver-ring\.webp<\/g:image_link>/);
+  assert.match(xml, /<g:image_link>https:\/\/example\.test\/gold-ring\.webp<\/g:image_link>/);
+  assert.match(csv, /\/black\?size=10/);
+  assert.match(csv, /\/silver\?size=10/);
+  assert.match(csv, /\/gold\?size=10/);
   assert.deepEqual(getMerchantListingOptions({ ...product, variants: [] }), []);
+});
+
+test('ring API reconciliation removes only stale offers in the matching ring group and data source', () => {
+  const product = { ...base, id: 'p_1772611457450_saczr', category: 'Smart Rings' };
+  const dataSource = 'accounts/123/dataSources/456';
+  const expected = new Set([
+    'p-1772611457450-saczr-black-size-10',
+    'p-1772611457450-saczr-gold-size-10',
+    'p-1772611457450-saczr-silver-size-10',
+  ]);
+  const rows = [
+    { offerId: 'p-1772611457450-saczr-black-size-9', dataSource, productAttributes: { itemGroupId: 'p-1772611457450-saczr' } },
+    { offerId: 'p-1772611457450-saczr-black-size-10', dataSource, productAttributes: { itemGroupId: 'p-1772611457450-saczr' } },
+    { offerId: 'another-ring-size-9', dataSource, productAttributes: { itemGroupId: 'another-ring' } },
+    { offerId: 'other-source-ring-size-9', dataSource: 'accounts/123/dataSources/789', productAttributes: { itemGroupId: 'p-1772611457450-saczr' } },
+  ];
+  assert.deepEqual(getStaleColorOnlyRingOfferIds(product, new Map(rows.map(row => [row.offerId, row])), expected, dataSource), [
+    'p-1772611457450-saczr-black-size-9',
+  ]);
+  assert.deepEqual(getStaleColorOnlyRingOfferIds(product, rows, new Set(['only-two']), dataSource), []);
 });
 
 test('invalid prices fail exports and API submission rather than publishing zero, negative or nonfinite values', async () => {

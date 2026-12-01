@@ -55,6 +55,8 @@ export const getCatalogDescription = (product) => {
 export const getMerchantTitle = (product, variant) => {
   const name = brandTitle(stripHtml(getCatalogHeading(product) || product.id || ''));
   if (!variant?.name) return name.slice(0, 150).trimEnd();
-  const suffix = (' - ' + variant.name).slice(0, 100);
+  const isSmartRing = /smart rings?/i.test(`${product.category || ''} ${product.name || ''}`);
+  const variantLabel = isSmartRing ? variant.color || variant.optionName || variant.name : variant.name;
+  const suffix = (' - ' + variantLabel).slice(0, 100);
   return name.slice(0, 150 - suffix.length).trimEnd() + suffix;
 };
