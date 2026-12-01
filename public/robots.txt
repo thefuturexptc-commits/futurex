@@ -22,6 +22,18 @@ Disallow: /signup
 Disallow: /cart
 Disallow: /verify-phone
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout
+Disallow: /payment
+Disallow: /profile
+Disallow: /login
+Disallow: /signup
+Disallow: /cart
+Disallow: /verify-phone
+
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin

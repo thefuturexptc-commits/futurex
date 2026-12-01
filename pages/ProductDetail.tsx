@@ -48,8 +48,8 @@ import {
 } from '../utils/tp12Content';
 import { getProductFamily, getProductFaqs, getProductWarranty } from '../utils/productFaqs';
 import { getProductDetailContent } from '../utils/productDetailContent';
-import { DISPLAY_PRO_RING_DESCRIPTION_HTML, DISPLAY_PRO_RING_TITLE } from '../utils/displayProRingContent';
-import { TOUCH_SMART_RING_DESCRIPTION_HTML, TOUCH_SMART_RING_TITLE } from '../utils/touchSmartRingContent';
+import { DISPLAY_PRO_RING_DESCRIPTION_HTML } from '../utils/displayProRingContent';
+import { TOUCH_SMART_RING_DESCRIPTION_HTML } from '../utils/touchSmartRingContent';
 import {
   get4319bContent,
   WALL_MOUNT_4319B_DESCRIPTION_HTML,
@@ -1615,8 +1615,7 @@ export const ProductDetail: React.FC = () => {
     : isTp02ThreeInOneListing ? TP02_THREE_IN_ONE_LISTING_SPECS
     : isTp02PlusListing ? TP02_PLUS_LISTING_SPECS : null;
   const suppliedProductTitle = product?.useCatalogTitle ? getProductHeading(product)
-    : isDisplayProProduct ? DISPLAY_PRO_RING_TITLE
-    : isTouchSmartRingListing ? TOUCH_SMART_RING_TITLE
+    : isDisplayProProduct || isTouchSmartRingListing ? product?.name || ''
     : isStandardBand ? SMART_BAND_2208A_TITLE : '';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

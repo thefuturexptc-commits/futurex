@@ -68,6 +68,18 @@ test('customer names and contact details are saved with cart events when availab
   assert.equal(savedEvents[0].event.userPhone, '9876543210');
 });
 
+test('AI referral attribution is attached to the existing page view without adding a duplicate event', async () => {
+  const analytics = await tracking();
+  window.location.search = '?utm_source=chatgpt.com';
+  analytics.setAnalyticsIdentity(true, false);
+  analytics.pushPageView('/product/example', 'Example');
+  const pageViews = window.dataLayer.filter(item => item.event === 'page_view');
+  assert.equal(pageViews.length, 1);
+  assert.equal(pageViews[0].ai_referral_source, 'ChatGPT');
+  assert.equal(savedEvents.filter(item => item.event.event === 'page_view').length, 1);
+  assert.equal(savedEvents[0].event.aiReferralSource, 'ChatGPT');
+});
+
 test('admin login marks both current and legacy browser sessions for historical exclusion', async () => {
   const analytics = await tracking();
   window.localStorage.setItem('tfx_analytics_session_id', 'legacy-owner-session');

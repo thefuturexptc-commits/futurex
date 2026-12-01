@@ -327,6 +327,10 @@
       "destination": "/api/product-page?category=smart-monitoring"
     },
     {
+      "source": "/gifting-store",
+      "destination": "/api/product-page?category=gifting-store"
+    },
+    {
       "source": "/shop/all",
       "destination": "/api/product-page?category=shop/all"
     },

@@ -25,8 +25,14 @@ export const organizationSchema = {
   '@type': 'Organization',
   '@id': SITE_URL + '/#organization',
   name: 'The Future X',
+  alternateName: ['TheFutureX', 'TFX'],
   url: SITE_URL + '/',
   logo: resolveUrl('/images/tfx-google-logo.webp'),
+  sameAs: [
+    'https://www.instagram.com/thefuturex.in/',
+    'https://www.linkedin.com/in/thefuture-x-088216419/',
+    'https://x.com/x_the19117',
+  ],
 };
 
 export const buildBreadcrumbSchema = (items: Array<{ name: string; url: string }>) => ({

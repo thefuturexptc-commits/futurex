@@ -29,12 +29,13 @@ const baseRoutes = sitemapRoutes.filter((route) => !isGlassesMention(route.path)
   priority,
 }));
 
-const buildUrlEntry = ({ loc, lastmod, changefreq, priority }) => `
+const buildUrlEntry = ({ loc, lastmod, changefreq, priority, images = [] }) => `
   <url>
     <loc>${escapeMarkup(loc)}</loc>
     <lastmod>${escapeMarkup(lastmod)}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
+    ${images.map((image) => `<image:image><image:loc>${escapeMarkup(image)}</image:loc></image:image>`).join('')}
   </url>`;
 
 const withTimeout = (promise, timeoutMs) =>
@@ -133,7 +134,19 @@ export async function generateSitemaps(products, categories, blogRoutes) {
     const lastmod = Number.isFinite(Date.parse(product.updatedAt)) ? product.updatedAt : nowIso;
     const addProductLink = (variant, label, priority) => {
       const loc = getVariantUrl(product, variant);
-      productMap.set(loc, { loc, label, lastmod, changefreq: 'weekly', priority });
+      const imageCandidates = variant
+        ? [...(variant.images || []), ...(product.images || [])]
+        : [
+          ...(product.colors || []).flatMap((color) => color.images || []),
+          ...(product.variants || []).flatMap((item) => item.images || []),
+          ...(product.images || []),
+        ];
+      const images = [...new Set(imageCandidates.filter((image) => typeof image === 'string' && image.trim()))]
+        .map((image) => {
+          try { return new URL(image, SITE_URL).href; } catch { return ''; }
+        })
+        .filter(Boolean);
+      productMap.set(loc, { loc, label, lastmod, changefreq: 'weekly', priority, images });
     };
     addProductLink(null, product.name, '0.9');
     for (const colour of getColorVariants(product)) {
@@ -159,7 +172,7 @@ export async function generateSitemaps(products, categories, blogRoutes) {
     .join('');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls}
 </urlset>`;
   const htmlBlogRoutes = [...new Map([
     ...sitemapRoutes.filter(({ path }) => path === '/blog' || /^\/blogs?\//.test(path)),

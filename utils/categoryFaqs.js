@@ -127,6 +127,10 @@ const faqLists = {
   'smart-rings': ringFaqs,
   'bladeless-fan': fanFaqs,
   'smart-monitoring': monitoringFaqs,
+  'gifting-store': [
+    { q: 'What can I find in TheFutureX Gift Store?', a: 'Browse TheFutureX smart bands, smart rings, monitoring devices, and bladeless fans. Product features and options vary by model.' },
+    { q: 'How can I check a gift product’s current price and availability?', a: 'Open the product page to see its current price, available options, and stock status before placing an order.' },
+  ],
 };
 
 export const getCategoryFaqs = (route) => (Object.hasOwn(faqLists, route) ? faqLists[route] : [])

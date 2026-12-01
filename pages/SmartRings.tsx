@@ -75,6 +75,7 @@ interface RingPageReview {
 
 export const SmartRings: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [selectedRingColors, setSelectedRingColors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [heroTextProgress, setHeroTextProgress] = useState(0);
@@ -293,6 +294,9 @@ export const SmartRings: React.FC = () => {
                 const allPreviewImages = getProductPreviewImages(product);
                 const previewImages = allPreviewImages.slice(0, 2);
                 const extraPreviewCount = Math.max(0, allPreviewImages.length - previewImages.length);
+                const ringColors = product.colors || [];
+                const selectedRingColor = ringColors.find((color) => color.name === selectedRingColors[product.id]) || ringColors[0];
+                const cardImage = selectedRingColor?.images?.[0] || getProductImage(product);
 
                 return (
                   <article
@@ -306,7 +310,7 @@ export const SmartRings: React.FC = () => {
                     )}
                     <Link to={`/product/${getProductSlug(product)}`} className="flex h-60 items-center justify-center overflow-hidden rounded-md bg-white sm:h-64">
                       <img
-                        src={getProductImage(product)}
+                        src={cardImage}
                         alt={product.name}
                         className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.035]"
                         loading={index < 4 ? 'eager' : 'lazy'}
@@ -342,6 +346,23 @@ export const SmartRings: React.FC = () => {
                           {product.name}
                         </h3>
                       </Link>
+                      {ringColors.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2" aria-label={`${product.name} color options`}>
+                          {ringColors.map((color) => (
+                            <button
+                              key={color.name}
+                              type="button"
+                              onClick={() => setSelectedRingColors((current) => ({ ...current, [product.id]: color.name }))}
+                              aria-label={`${color.name} color`}
+                              aria-pressed={selectedRingColor?.name === color.name}
+                              title={color.name}
+                              className={`h-5 w-5 rounded-full ring-offset-2 ${selectedRingColor?.name === color.name ? 'ring-2 ring-slate-900' : 'ring-1 ring-slate-300'}`}
+                              style={{ backgroundColor: color.hex || '#d1d5db' }}
+                            />
+                          ))}
+                          <span className="text-[11px] text-slate-600">{selectedRingColor?.name}</span>
+                        </div>
+                      )}
                       <p className="mt-2 truncate text-xs font-medium leading-5 text-slate-600">{getCatalogLine(product)}</p>
                       <div className="mt-2 flex flex-wrap items-end gap-2">
                         {mrp > offerPricing.unitOfferPrice && (

@@ -286,6 +286,27 @@ const getTrafficSource = () => {
   }
 };
 
+const identifyAiReferral = () => {
+  if (typeof window === 'undefined') return undefined;
+  const source = new URLSearchParams(window.location.search).get('utm_source') || '';
+  let referrerHost = '';
+  try {
+    referrerHost = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : '';
+  } catch { /* Ignore invalid referrer values. */ }
+  const candidates = [source.toLowerCase(), referrerHost];
+  const sources: Array<[string, string[]]> = [
+    ['ChatGPT', ['chatgpt.com', 'openai.com']],
+    ['Perplexity', ['perplexity.ai']],
+    ['Gemini', ['gemini.google.com']],
+    ['Copilot', ['copilot.microsoft.com']],
+    ['Claude', ['claude.ai']],
+    ['You.com', ['you.com']],
+  ];
+  return sources.find(([, domains]) => candidates.some((candidate) =>
+    domains.some((domain) => candidate === domain || candidate.endsWith('.' + domain) || candidate.includes(domain))
+  ))?.[0];
+};
+
 const firstAnalyticsItem = (payload: DataLayerEvent) => {
   const ecommerce = payload.ecommerce as
     | {
@@ -321,6 +342,9 @@ const toSiteAnalyticsEvent = (event: SiteAnalyticsEventName, payload: DataLayerE
     userName: auth.currentUser?.displayName || storedUser?.name || undefined,
     userPhone: typeof payload.phone === 'string' ? payload.phone : storedUser?.phone || undefined,
     referrer: String(payload.referrer || (typeof document !== 'undefined' ? document.referrer : '') || ''),
+    ...(typeof payload.ai_referral_source === 'string' && payload.ai_referral_source
+      ? { aiReferralSource: payload.ai_referral_source }
+      : {}),
     ipAddress: geo.ipAddress,
     userAgent: geo.userAgent || (typeof navigator !== 'undefined' ? navigator.userAgent : undefined),
     city: typeof payload.city === 'string' ? payload.city : geo.city,
@@ -510,11 +534,13 @@ export const pushDataLayerEvent = (event: string, payload: DataLayerEvent = {}) 
 
 export const pushPageView = (path: string, title: string) => {
   if (isTrackingExcluded(path)) return;
+  const aiReferralSource = identifyAiReferral();
   pushDataLayerEvent('page_view', {
       page_path: path,
       page_location: window.location.href,
       page_title: title,
       referrer: document.referrer,
+      ...(aiReferralSource ? { ai_referral_source: aiReferralSource } : {}),
     });
   pushDataLayerEvent('virtual_page_view', {
     page_path: path,

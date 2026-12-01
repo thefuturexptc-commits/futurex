@@ -316,6 +316,7 @@ export interface SiteAnalyticsEvent {
   userName?: string;
   userPhone?: string;
   referrer?: string;
+  aiReferralSource?: string;
   city?: string;
   region?: string;
   country?: string;

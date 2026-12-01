@@ -29,6 +29,12 @@ export const categoryPages = {
     description: 'Discover TheFutureX smart monitoring devices for fitness performance, sleep tracking, heart rate monitoring, recovery trends, and app-based reports.',
     category: 'Smart Monitoring',
   },
+  'gifting-store': {
+    name: 'TheFutureX Gift Store',
+    title: 'Technology Gifts for Wellness, Fitness & Home | TheFutureX',
+    description: 'Explore TheFutureX gift ideas across smart bands, smart rings, monitoring devices, and bladeless fans. Check each product page for current features, colors, price, and availability.',
+    category: '',
+  },
 };
 
 export const getCatalogCategoryPages = (categories = []) => {
