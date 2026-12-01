@@ -56,18 +56,30 @@ test('Merchant product inputs send availability without a sell-on-Google quantit
   }
 });
 
-test('the Touch model uses only its approved existing Merchant size offer', async () => {
+test('ring Merchant listings keep the approved offer and add every configured color and size', async () => {
   const product = {
     ...base, id: 'p_1772611457450_saczr', slug: 'tfx-touch-smart-ring', category: 'Smart Rings',
-    variants: [{ colorName: 'Black', sizes: [{ size: '9', stock: 4 }, { size: '10', stock: 2 }] }],
+    name: 'TheFutureX TFX Touch Smart Ring',
+    variants: [
+      { colorName: 'Black', sizes: [{ size: '9', stock: 4 }, { size: '10', stock: 2 }] },
+      { colorName: 'Silver', sizes: [{ size: '9', stock: 3 }, { size: '10', stock: 1 }] },
+    ],
   };
   const expectedId = 'p-1772611457450-saczr-black-size-10';
-  const [variant] = getMerchantListingOptions(product);
-  assert.equal(buildProductInput(product, variant).offerId, expectedId);
-  assert.deepEqual(getMerchantReviewSkus(product), [expectedId]);
-  assert.equal((buildProductItem(product).match(/<item>/g) || []).length, 1);
-  assert.match(buildProductItem(product), /<g:id>p-1772611457450-saczr-black-size-10<\/g:id>/);
-  assert.doesNotMatch(await generateMerchantFeedCSV([product]), /\?size=9/);
+  const variants = getMerchantListingOptions(product);
+  const ids = variants.map((variant) => buildProductInput(product, variant).offerId);
+  const xml = buildProductItem(product);
+  const csv = await generateMerchantFeedCSV([product]);
+  assert.ok(ids.includes(expectedId));
+  assert.equal(new Set(ids).size, 4);
+  assert.deepEqual(getMerchantReviewSkus(product), ids);
+  assert.equal((xml.match(/<item>/g) || []).length, 4);
+  assert.match(xml, /<g:id>p-1772611457450-saczr-black-size-10<\/g:id>/);
+  assert.match(xml, /<g:title>The FutureX TFX Touch Smart Ring[^<]*Black \/ 9<\/g:title>/);
+  assert.match(xml, /<g:title>The FutureX TFX Touch Smart Ring[^<]*Silver \/ 10<\/g:title>/);
+  assert.match(xml, /<g:color>Black<\/g:color>/);
+  assert.match(xml, /<g:color>Silver<\/g:color>/);
+  assert.match(csv, /\?size=9/);
   assert.deepEqual(getMerchantListingOptions({ ...product, variants: [] }), []);
 });
 

@@ -10,8 +10,10 @@ const retainedRingOffers = {
 export const getMerchantListingOptions = (product, variants = getListingVariants(product)) => {
   const retainedOfferId = Object.hasOwn(retainedRingOffers, product.id) ? retainedRingOffers[product.id] : undefined;
   if (retainedOfferId) {
-    // Keep the approved ID pinned. If that option is removed, avoid silently submitting a new offer.
-    return variants.filter((variant) => getVariantProductId(product, variant) === retainedOfferId);
+    // Keep the existing approved ID in the listing set. If its option disappears,
+    // avoid silently replacing it with a new offer ID; otherwise include newly
+    // configured ring color/size options as separate listings.
+    if (!variants.some((variant) => getVariantProductId(product, variant) === retainedOfferId)) return [];
   }
   return variants.length ? variants : [null];
 };
