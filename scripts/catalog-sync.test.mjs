@@ -84,8 +84,9 @@ test('live product pages render current details and safely replace stale metadat
   assert.doesNotMatch(html, /Old title|href="\/old"|<script>alert/);
   assert.match(html, /My updated description/);
   assert.match(html, /My added feature/);
-  assert.match(html, /class="catalog-startup" role="status">Loading product/);
-  assert.match(html, /\.catalog-starting #root>\.catalog-prerender\{display:none\}/);
+  assert.match(html, /<div id="seo-prerender"><main class="catalog-prerender">/);
+  assert.doesNotMatch(html, /catalog-startup|catalog-starting/);
+  assert.match(html, /preview\.remove\(\)/);
   assert.match(html, /<main class="catalog-prerender">/);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /\/assets\/app.js/);

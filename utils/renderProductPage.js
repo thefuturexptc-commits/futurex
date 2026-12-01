@@ -15,9 +15,6 @@ export const renderFaqSection = (faqs) => faqs.length
 
 const catalogStartupHead = `
 <style>
-  .catalog-startup{display:none}
-  .catalog-starting #root>.catalog-startup{display:grid;place-items:center;min-height:100vh;background:#0b1220;color:#f1f5f9;font:600 1rem system-ui,sans-serif}
-  .catalog-starting #root>.catalog-prerender{display:none}
   .catalog-prerender{max-width:72rem;margin:auto;padding:1.5rem}
   .catalog-prerender h1{font-size:2rem}
   .catalog-prerender h2{font-size:1.4rem;margin-top:1.25rem}
@@ -26,8 +23,19 @@ const catalogStartupHead = `
   .catalog-prerender dt{font-weight:bold}
 </style>
 <script>
-  document.documentElement.classList.add('catalog-starting');
-  window.setTimeout(() => document.documentElement.classList.remove('catalog-starting'), 10000);
+  document.addEventListener('DOMContentLoaded', function () {
+    var root = document.getElementById('root');
+    var preview = document.getElementById('seo-prerender');
+    if (!root || !preview || !window.MutationObserver) return;
+    var observer = new MutationObserver(function () {
+      var heading = root.querySelector('h1');
+      if (heading && heading.textContent.trim()) {
+        preview.remove();
+        observer.disconnect();
+      }
+    });
+    observer.observe(root, { childList: true, subtree: true });
+  });
 </script>`;
 
 export const renderCatalogShell = (shell, { title, url, metaDescription, image, type, schemas, content, keywords = [], price = 0 }) => {
@@ -58,7 +66,7 @@ export const renderCatalogShell = (shell, { title, url, metaDescription, image, 
     .replace(/<noscript>\s*<main\b[\s\S]*?<\/noscript>/gi, '')
     .replace('</head>', () => `${metadata}\n${catalogStartupHead}\n</head>`)
     .replace('<div id="root"></div>', () =>
-      `<div id="root"><div class="catalog-startup" role="status">${loadingLabel}</div>${content}</div>`);
+      `<div id="seo-prerender">${content}</div><div id="root"></div>`);
 };
 
 export const renderProductPage = (shell, product, colorSlug = '', sizeKey = '') => {
