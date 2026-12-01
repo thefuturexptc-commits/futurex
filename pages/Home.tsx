@@ -9,16 +9,12 @@ import { addOfferLead, getProductSlug } from '../services/backend';
 import { WearableFinder } from '../components/WearableFinder';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
 import { getCatalogMrp, isMegaPriceDropProduct } from '../utils/catalogPricing.js';
-import { bladelessFanBanner, smartBandBanner, smartRingBanner } from '../utils/collectionBanners';
+import { bladelessFanBanner, smartRingBanner } from '../utils/collectionBanners';
 import { getProductFallbackImage } from '../utils/productImages';
 import homeCollectionBandImage from '../assets/images/home-collection-bands-banner.webp';
 import homeCollectionRingImage from '../assets/images/home-collection-rings-banner.webp';
 import homeCollectionFanImage from '../assets/images/home-collection-fans-banner.webp';
 import smartRingsBanner from '../assets/images/smart-rings-main-banner.webp';
-import bandHeroVideo from '../assets/images/band-hero-video.mp4';
-import bandVideoPoster from '../assets/images/band-mobile-sleep-hero.webp';
-import fanHeroVideo from '../assets/images/bladeless-fan-hero-video.mp4';
-import fanVideoPoster from '../assets/images/fan-mobile-hero.webp';
 import tfxV5BannerOne from '../assets/images/tfx-v5-banner-01.webp';
 import tfxV5BannerTwo from '../assets/images/tfx-v5-banner-02.webp';
 import { homepageFaqs } from '../services/seo';
@@ -314,32 +310,25 @@ const FeaturedBannerTabs: React.FC<{ href: string }> = ({ href }) => {
 
 const HOME_BANNER_SLIDES = [
   {
-    title: 'Smart Bands',
-    href: '/smart-bands',
-    src: bandHeroVideo,
-    poster: bandVideoPoster,
-    duration: 14000,
-    copy: {
-      heading: <>{smartBandBanner.titleStart} <span className="text-[#23d4ca] [-webkit-text-fill-color:#23d4ca]">{smartBandBanner.titleAccent}</span> {smartBandBanner.titleEnd}</>,
-      subtitle: smartBandBanner.subtitle,
-      description: smartBandBanner.description,
-      buyHref: `/smart-bands#${smartBandBanner.catalogId}`,
-      learnHref: smartBandBanner.featuredHref,
-    },
-  },
-  {
     title: 'Bladeless Fans',
     href: '/bladeless-fan',
     mediaHref: bladelessFanBanner.featuredHref,
-    src: fanHeroVideo,
-    poster: fanVideoPoster,
+    image: '/images/q8-pro-bladeless-home-banner.webp',
+    alt: 'TheFutureX Q8 PRO bladeless fan with hot and cool modes, remote control and adjustable head',
+    imageWidth: 5000,
+    imageHeight: 2500,
+    aspectRatio: '2 / 1',
     duration: 9000,
-    copy: {
-      eyebrow: bladelessFanBanner.category,
-      heading: bladelessFanBanner.title,
-      buyHref: `/bladeless-fan#${bladelessFanBanner.catalogId}`,
-      learnHref: `/bladeless-fan#${bladelessFanBanner.overviewId}`,
-    },
+  },
+  {
+    title: 'Smart Bands',
+    href: '/smart-bands',
+    image: '/images/tfx5-smart-band-home-banner.webp',
+    alt: 'TheFutureX TFX5 AI Smart Band with a black display and metal strap',
+    imageWidth: 5000,
+    imageHeight: 2500,
+    aspectRatio: '2 / 1',
+    duration: 14000,
   },
   {
     title: 'Smart Rings',
@@ -358,7 +347,6 @@ const HomeBanner: React.FC = () => {
   const [focusWithin, setFocusWithin] = useState(false);
   const [touching, setTouching] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const slide = HOME_BANNER_SLIDES[activeIndex];
@@ -383,13 +371,6 @@ const HomeBanner: React.FC = () => {
       motionPreference.removeEventListener('change', updateMotionPreference);
     };
   }, []);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (visible && !reducedMotion) void video.play().catch(() => undefined);
-    else video.pause();
-  }, [activeIndex, visible, reducedMotion]);
 
   useEffect(() => {
     if (!visible || reducedMotion || focusWithin || touching) return undefined;
@@ -419,6 +400,7 @@ const HomeBanner: React.FC = () => {
     >
       <div
         ref={stageRef}
+        style={slide.image ? { aspectRatio: slide.aspectRatio ?? '1983 / 793' } : undefined}
         className={`relative grid w-full touch-pan-y overflow-hidden sm:aspect-[1983/793] ${
           slide.image ? 'aspect-[1983/793] min-h-0' : 'min-h-[calc(100svh-var(--tfx-sticky-header-height,70px))] sm:min-h-[370px]'
         }`}
@@ -457,43 +439,14 @@ const HomeBanner: React.FC = () => {
             <img
               src={slide.image}
               alt={slide.alt}
-              width={1983}
-              height={793}
+              width={slide.imageWidth ?? 1983}
+              height={slide.imageHeight ?? 793}
               className="absolute inset-0 h-full w-full object-contain"
               fetchPriority="high"
               decoding="async"
             />
-          ) : (
-            <video
-              key={slide.href}
-              ref={videoRef}
-              src={slide.src}
-              poster={slide.poster}
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-[0.84] contrast-105"
-              preload="none"
-              muted
-              playsInline
-            />
-          )}
+          ) : null}
         </Link>
-        {slide.copy && (
-          <>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/10 bg-gradient-to-t from-black/75 via-black/42 to-black/15 sm:bg-gradient-to-r sm:from-black/75 sm:via-black/42 sm:to-black/15" />
-            <div className="pointer-events-none relative mx-auto flex w-full max-w-7xl items-end px-4 pb-12 pt-5 sm:items-center sm:px-8 sm:py-10 lg:px-10">
-              <div className="max-w-2xl [text-shadow:0_1px_5px_rgba(0,0,0,0.65)]">
-                {slide.copy.eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] !text-[#67e8f9] [-webkit-text-fill-color:#67e8f9] sm:mb-4">{slide.copy.eyebrow}</p>}
-                <h2 className="font-display font-black !text-white [-webkit-text-fill-color:#fff]">{slide.copy.heading}</h2>
-                {slide.copy.subtitle && <p className="mt-2 text-sm font-extrabold !text-white [-webkit-text-fill-color:#fff] sm:mt-4 sm:text-xl">{slide.copy.subtitle}</p>}
-                {slide.copy.description && <p className="mt-2 text-sm leading-relaxed !text-white [-webkit-text-fill-color:#fff] sm:mt-3 sm:text-lg">{slide.copy.description}</p>}
-                <div className="pointer-events-auto mt-4 flex w-fit max-w-full flex-wrap gap-2 sm:mt-6 sm:gap-4">
-                  <Link to={slide.copy.buyHref} className="site-hero-cta site-hero-cta-primary !min-h-11">Buy Now</Link>
-                  <Link to={slide.copy.learnHref} className="site-hero-cta site-hero-cta-secondary !min-h-11">Learn More</Link>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
         <div className="home-hero-arrows" aria-label="Browse homepage banners">
           <button
             type="button"
