@@ -298,11 +298,11 @@ const indexProcessedProducts = (products) => new Map(products
   .filter((product) => product.contentLanguage === 'en' && product.feedLabel === 'IN')
   .map((product) => [product.offerId, product]));
 
-export const assertMerchantOfferCanBeUpdated = (input, current, dataSource) => {
+export const assertMerchantOfferCanBeUpdated = (input, current, dataSource, { allowLinkChange = false } = {}) => {
   if (!current) return;
   if (current.dataSource && current.dataSource !== dataSource)
     throw new Error(`Review the primary data source for offer ${input.offerId} before syncing.`);
-  if (current.productAttributes?.link && current.productAttributes.link !== input.productAttributes.link)
+  if (!allowLinkChange && current.productAttributes?.link && current.productAttributes.link !== input.productAttributes.link)
     throw new Error(`Review the landing URL change for offer ${input.offerId} before syncing.`);
 };
 
@@ -321,7 +321,9 @@ export const upsertProduct = async (product, processedOffers, { onlyChanged = fa
   for (const input of inputs) {
     const current = currentOffers.get(input.offerId);
     try {
-      assertMerchantOfferCanBeUpdated(input, current, dataSource);
+      assertMerchantOfferCanBeUpdated(input, current, dataSource, {
+        allowLinkChange: isManagedColorOnlyRing(product),
+      });
     } catch (error) {
       blockedOffers.push({ offerId: input.offerId, reason: error.message });
       continue;
