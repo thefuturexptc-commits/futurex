@@ -179,6 +179,16 @@
       "statusCode": 301
     },
     {
+      "source": "/product/smart-fan/bladeless-cooling-fan-with-upgraded-motor-remote-the-future-x-tower-fan",
+      "destination": "/bladeless-fan",
+      "statusCode": 301
+    },
+    {
+      "source": "/product/smart-fan/bladeless-cooling-fan-with-upgraded-motor-remote-the-future-x-tower-fan/",
+      "destination": "/bladeless-fan",
+      "statusCode": 301
+    },
+    {
       "source": "/product-category/smart-bracelet",
       "destination": "/smart-bands",
       "statusCode": 301
