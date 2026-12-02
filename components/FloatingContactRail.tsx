@@ -85,7 +85,7 @@ export const FloatingContactRail: React.FC<{ pathname: string }> = ({ pathname }
     if (!main) return;
 
     const needsBanner = pathname === '/' || /^\/(product|product-category)\//i.test(pathname) ||
-      /^\/(smart-bands|smart-rings|bladeless-fan|smart-fans|smart-monitoring)\/?$/i.test(pathname);
+      /^\/(smart-bands|smart-rings|bladeless-fan|smart-fans)\/?$/i.test(pathname);
     const updateVisibility = () => {
       const banners = main.querySelectorAll(bannerSelector);
       const hasVisibleBanner = Array.from(banners).some((banner) => {

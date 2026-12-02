@@ -103,7 +103,6 @@ const quickLinks = [
   { label: 'Smart Wearables', to: '/smart-bands' },
   { label: 'Smart Rings', to: '/smart-rings' },
   { label: 'Bladeless Fans', to: '/bladeless-fan' },
-  { label: 'Smart Monitoring', to: '/smart-monitoring' },
 ];
 
 const companyLinks = [

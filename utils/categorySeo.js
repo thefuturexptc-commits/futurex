@@ -23,12 +23,6 @@ export const categoryPages = {
     description: 'Shop TheFutureX bladeless fans built for smooth airflow, modern homes, quiet room comfort, remote control, and all-season living.',
     category: 'Smart Fans',
   },
-  'smart-monitoring': {
-    name: 'Smart Monitoring',
-    title: 'Smart Monitoring | TheFutureX',
-    description: 'Discover TheFutureX smart monitoring devices for fitness performance, sleep tracking, heart rate monitoring, recovery trends, and app-based reports.',
-    category: 'Smart Monitoring',
-  },
   'gifting-store': {
     name: 'TheFutureX Gift Store',
     title: 'Technology Gifts for Wellness, Fitness & Home | TheFutureX',

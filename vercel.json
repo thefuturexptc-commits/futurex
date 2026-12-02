@@ -225,12 +225,22 @@
     },
     {
       "source": "/product-category/monitor",
-      "destination": "/smart-monitoring",
+      "destination": "/shop/all",
       "statusCode": 301
     },
     {
       "source": "/product-category/smart-monitoring",
-      "destination": "/smart-monitoring",
+      "destination": "/shop/all",
+      "statusCode": 301
+    },
+    {
+      "source": "/smart-monitoring",
+      "destination": "/shop/all",
+      "statusCode": 301
+    },
+    {
+      "source": "/smart-monitoring/",
+      "destination": "/shop/all",
       "statusCode": 301
     },
     {
@@ -331,10 +341,6 @@
     {
       "source": "/bladeless-fan",
       "destination": "/api/product-page?category=bladeless-fan"
-    },
-    {
-      "source": "/smart-monitoring",
-      "destination": "/api/product-page?category=smart-monitoring"
     },
     {
       "source": "/gifting-store",

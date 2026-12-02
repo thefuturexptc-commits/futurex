@@ -24,7 +24,6 @@ const Shop = React.lazy(() => import('./pages/Shop').then(module => ({ default: 
 const SmartBands = React.lazy(() => import('./pages/SmartBands').then(module => ({ default: module.SmartBands })));
 const SmartRings = React.lazy(() => import('./pages/SmartRings').then(module => ({ default: module.SmartRings })));
 const SmartFans = React.lazy(() => import('./pages/SmartFans').then(module => ({ default: module.SmartFans })));
-const SmartMonitoring = React.lazy(() => import('./pages/SmartMonitoring').then(module => ({ default: module.SmartMonitoring })));
 const GiftingStore = React.lazy(() => import('./pages/GiftingStore').then(module => ({ default: module.GiftingStore })));
 const NewArrivals = React.lazy(() => import('./pages/NewArrivals').then(module => ({ default: module.NewArrivals })));
 const BestSellers = React.lazy(() => import('./pages/BestSellers').then(module => ({ default: module.BestSellers })));
@@ -108,10 +107,6 @@ const getRouteSeo = (pathname: string) => {
     '/bladeless-fan': {
       title: 'The FutureX Bladeless Fans',
       description: 'Shop TheFutureX bladeless fans built for connected comfort, energy-conscious cooling, and modern homes.',
-    },
-    '/smart-monitoring': {
-      title: 'Smart Monitoring',
- description: 'Discover TheFutureX smart monitoring devices for wellness and daily care.',
     },
     '/gifting-store': {
       title: 'Gifts',
@@ -495,7 +490,7 @@ const App: React.FC = () => {
                       <Route path="/smart-rings" element={<SmartRings />} />
                       <Route path="/bladeless-fan" element={<SmartFans />} />
                       <Route path="/smart-fans" element={<Navigate to="/bladeless-fan" replace />} />
-                      <Route path="/smart-monitoring" element={<SmartMonitoring />} />
+                      <Route path="/smart-monitoring" element={<Navigate to="/shop/all" replace />} />
                       <Route path="/product-category/smart-bracelet" element={<Navigate to="/smart-bands" replace />} />
                       <Route path="/product-category/smart-band" element={<Navigate to="/smart-bands" replace />} />
                       <Route path="/product-category/smart-bands" element={<Navigate to="/smart-bands" replace />} />
@@ -503,8 +498,8 @@ const App: React.FC = () => {
                       <Route path="/product-category/smart-rings" element={<Navigate to="/smart-rings" replace />} />
                       <Route path="/product-category/smart-fan" element={<Navigate to="/bladeless-fan" replace />} />
                       <Route path="/product-category/smart-fans" element={<Navigate to="/bladeless-fan" replace />} />
-                      <Route path="/product-category/monitor" element={<Navigate to="/smart-monitoring" replace />} />
-                        <Route path="/product-category/smart-monitoring" element={<Navigate to="/smart-monitoring" replace />} />
+                      <Route path="/product-category/monitor" element={<Navigate to="/shop/all" replace />} />
+                      <Route path="/product-category/smart-monitoring" element={<Navigate to="/shop/all" replace />} />
                       <Route path="/gifting-store" element={<GiftingStore />} />
                       <Route path="/gifting-store/:giftMode" element={<GiftingStore />} />
                       <Route path="/new-arrivals" element={<NewArrivals />} />

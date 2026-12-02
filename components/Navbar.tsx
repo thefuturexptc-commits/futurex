@@ -105,7 +105,6 @@ const NavbarComponent: React.FC = () => {
     'Smart Bands',
     'Smart Rings',
     'Smart Fans',
-    'Smart Monitoring',
   ]);
 
   const handleLogout = () => {
@@ -125,7 +124,6 @@ const NavbarComponent: React.FC = () => {
     if (normalized === 'smart bands') return '/smart-bands';
     if (normalized === 'smart rings') return '/smart-rings';
     if (normalized === 'smart fans') return '/bladeless-fan';
-    if (normalized === 'smart monitoring') return '/smart-monitoring';
     return `/shop/${encodeURIComponent(category)}`;
   };
 
@@ -134,7 +132,6 @@ const NavbarComponent: React.FC = () => {
     if (normalized === 'smart bands') return 'Bands';
     if (normalized === 'smart rings') return 'Rings';
     if (normalized === 'smart fans') return 'Fans';
-    if (normalized === 'smart monitoring') return 'Monitoring';
     return category.trim();
   };
 
@@ -165,8 +162,8 @@ const NavbarComponent: React.FC = () => {
 
   const categoryLinks = useMemo(
     () => {
-      const preferredOrder = ['smart bands', 'smart rings', 'smart fans', 'smart monitoring'];
-      const sortedCategories = categories.filter((category) => category.trim().toLowerCase() !== 'smart glasses').sort((a, b) => {
+      const preferredOrder = ['smart bands', 'smart rings', 'smart fans'];
+      const sortedCategories = categories.filter((category) => !['smart glasses', 'smart monitoring'].includes(category.trim().toLowerCase())).sort((a, b) => {
         const aIndex = preferredOrder.indexOf(a.trim().toLowerCase());
         const bIndex = preferredOrder.indexOf(b.trim().toLowerCase());
         if (aIndex === -1 && bIndex === -1) return a.localeCompare(b);
@@ -187,7 +184,6 @@ const NavbarComponent: React.FC = () => {
     { name: 'Smart Band', path: '/smart-bands' },
     { name: 'Smart Ring', path: '/smart-rings' },
     { name: 'Fan', path: '/bladeless-fan' },
-    { name: 'Smart Monitoring', path: '/smart-monitoring' },
     { name: 'Gifts', path: '/gifting-store' },
     { name: 'About Us', path: '/info/about-us' },
   ];
