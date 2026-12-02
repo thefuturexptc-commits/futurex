@@ -2,7 +2,7 @@ import { getMerchantProductId, getVariantProductId } from './merchantProductId.j
 import { getListingVariants } from './productOfferAvailability.js';
 
 const retainedRingOffers = {
-  p_1772611457450_saczr: 'p-1772611457450-saczr-black-size-10',
+  p_1772611457450_saczr: 'p-1772611457450-saczr-black',
   p_1772608609188_n1aiy: 'p-1772608609188-n1aiy-rose-gold',
   p_1772605499360_t17c8: 'p-1772605499360-t17c8-silver',
 };
@@ -14,6 +14,8 @@ const representativeRingSizes = {
 };
 
 export const isManagedColorOnlyRing = (product) => Object.hasOwn(retainedRingOffers, product?.id);
+
+const isSmartRing = (product) => /smart rings?/i.test(`${product?.category || ''} ${product?.name || ''} ${product?.slug || ''}`);
 
 export const getStaleColorOnlyRingOfferIds = (product, offers, expectedOfferIds, dataSource) => {
   if (!isManagedColorOnlyRing(product) || expectedOfferIds.size !== 3) return [];
@@ -27,7 +29,7 @@ export const getStaleColorOnlyRingOfferIds = (product, offers, expectedOfferIds,
 };
 
 export const getMerchantListingOptions = (product, variants = getListingVariants(product)) => {
-  if (isManagedColorOnlyRing(product)) {
+  if (isSmartRing(product)) {
     const byColor = new Map();
     for (const variant of variants) {
       const color = String(variant.color || variant.optionName || variant.name || '').trim();
@@ -50,11 +52,23 @@ export const getMerchantListingOptions = (product, variants = getListingVariants
         return Number(match?.stock) > 0;
       })) || sharedSizes.sort((left, right) => Number(left) - Number(right))[0];
 
-    return colorOptions.map((options) =>
-      (selectedSize && options.find((variant) => sizeKey(variant) === selectedSize)) ||
-      options.find((variant) => Number(variant.stock) > 0) ||
-      options[0]
-    );
+    return colorOptions.map((options) => {
+      const representative = (selectedSize && options.find((variant) =>
+        sizeKey(variant) === selectedSize && Number(variant.stock) > 0)) ||
+        options.find((variant) => Number(variant.stock) > 0) ||
+        options.find((variant) => sizeKey(variant) === selectedSize) ||
+        options[0];
+      if (!representative) return null;
+      return {
+        ...representative,
+        name: representative.color,
+        slug: representative.slug || representative.optionName,
+        offerKey: representative.slug || representative.optionName,
+        size: undefined,
+        sizeKey: undefined,
+        stock: Math.max(...options.map((variant) => Number(variant.stock) || 0)),
+      };
+    }).filter(Boolean);
   }
   return variants.length ? variants : [null];
 };
