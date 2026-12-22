@@ -62,6 +62,7 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
     const [snapPoints, setSnapPoints] = useState<number[]>([]);
     const [hoverZoomPoint, setHoverZoomPoint] = useState({ x: 50, y: 50 });
     const [previewMedia, setPreviewMedia] = useState<PreviewMedia | null>(null);
+    const [previewVideoOrientation, setPreviewVideoOrientation] = useState<'portrait' | 'landscape'>('landscape');
     const hasOpenedVideo = useRef(false);
     const isPreviewOpen = previewMedia !== null;
     const [isPreviewZoomed, setIsPreviewZoomed] = useState(false);
@@ -83,6 +84,39 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
     );
 
     const mediaSignature = useMemo(() => mediaItems.map((item) => `${item.type}:${item.src}`).join('|'), [mediaItems]);
+
+    useEffect(() => {
+      if (!previewMedia || previewMedia.type !== 'video') return undefined;
+      const embed = getYouTubeEmbed(previewMedia.src);
+      let cancelled = false;
+      if (embed) {
+        setPreviewVideoOrientation(embed.isShort ? 'portrait' : 'landscape');
+        const metadataUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(previewMedia.src)}&format=json`;
+        void fetch(metadataUrl)
+          .then((response) => response.ok ? response.json() : null)
+          .then((metadata: { width?: number; height?: number } | null) => {
+            if (cancelled || !metadata?.width || !metadata?.height) return;
+            setPreviewVideoOrientation(metadata.height > metadata.width ? 'portrait' : 'landscape');
+          })
+          .catch(() => undefined);
+      } else {
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        video.onloadedmetadata = () => {
+          if (!cancelled && video.videoWidth && video.videoHeight) {
+            setPreviewVideoOrientation(video.videoHeight > video.videoWidth ? 'portrait' : 'landscape');
+          }
+        };
+        video.src = previewMedia.src;
+        video.load();
+        return () => {
+          cancelled = true;
+          video.removeAttribute('src');
+          video.load();
+        };
+      }
+      return () => { cancelled = true; };
+    }, [previewMedia]);
 
     useEffect(() => {
       const source = mediaItems.find((item) => item.type === 'image' && shouldRemoveStudioBackground(item.src))?.src;
@@ -347,9 +381,9 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
               (() => {
                 const embed = getYouTubeEmbed(previewMedia.src);
                 return embed ? (
-                  embed.isShort ? (
+                  previewVideoOrientation === 'portrait' ? (
                     <div
-                      className="mobile-short-video-frame aspect-[9/16] flex-none overflow-hidden rounded-2xl bg-black shadow-2xl"
+                      className="aspect-[9/16] flex-none overflow-hidden rounded-2xl bg-black shadow-2xl"
                       style={{ width: 'min(380px, calc((100dvh - 5rem) * 9 / 16), calc(100vw - 2rem))' }}
                     >
                       <iframe
@@ -363,20 +397,25 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                       />
                     </div>
                   ) : (
-                    <iframe
-                      src={`${embed.url}?rel=0&modestbranding=1&playsinline=1&controls=1&autoplay=1&mute=1`}
-                      title={`${alt} video preview`}
-                      className="aspect-video h-auto w-full max-w-[min(calc(100vw-2rem),1200px)] rounded-2xl bg-black shadow-2xl"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      onClick={(event) => event.stopPropagation()}
-                    />
+                    <div
+                      className="aspect-video flex-none overflow-hidden rounded-2xl bg-black shadow-2xl"
+                      style={{ width: 'min(1200px, calc((100dvh - 5rem) * 16 / 9), calc(100vw - 2rem))' }}
+                    >
+                      <iframe
+                        src={`${embed.url}?rel=0&modestbranding=1&playsinline=1&controls=1&autoplay=1&mute=1`}
+                        title={`${alt} video preview`}
+                        className="block h-full w-full bg-black"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                    </div>
                   )
                 ) : (
                   <video
                     src={previewMedia.src}
-                    className="h-[86vh] w-full max-w-[min(100vw-2rem,1200px)] rounded-2xl bg-black/80 object-contain"
+                    className={`w-full max-h-[calc(100dvh-5rem)] max-w-[calc(100vw-2rem)] rounded-2xl bg-black/80 object-contain ${previewVideoOrientation === 'portrait' ? 'aspect-[9/16] h-[min(86dvh,calc((100vw-2rem)*16/9))]' : 'aspect-video h-auto'}`}
                     controls
                     autoPlay
                     muted
