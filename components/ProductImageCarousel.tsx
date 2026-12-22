@@ -349,25 +349,17 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                 return embed ? (
                   embed.isShort ? (
                     <div
-                      className="aspect-[9/16] flex-none overflow-hidden rounded-2xl bg-black shadow-2xl"
+                      className="mobile-short-video-frame aspect-[9/16] flex-none overflow-hidden rounded-2xl bg-black shadow-2xl"
                       style={{ width: 'min(380px, calc((100dvh - 5rem) * 9 / 16), calc(100vw - 2rem))' }}
                     >
                       <iframe
                         src={`https://www.youtube.com/embed/${embed.url.split('/').pop()}?autoplay=1&mute=1&controls=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
                         title={`${alt} video preview`}
-                        className="pointer-events-none h-full w-full bg-black"
+                        className="block h-full w-full bg-black object-contain"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
                         loading="eager"
                         referrerPolicy="strict-origin-when-cross-origin"
-                      />
-                      <a
-                        href={`https://www.youtube.com/${embed.isShort ? 'shorts' : 'watch'}${embed.isShort ? `/${embed.url.split('/').pop()}` : `?v=${embed.url.split('/').pop()}`}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="absolute inset-0 z-10 rounded-2xl"
-                        aria-label={`Open ${alt} video on YouTube`}
-                        onClick={(event) => event.stopPropagation()}
                       />
                     </div>
                   ) : (
