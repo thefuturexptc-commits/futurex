@@ -350,8 +350,7 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                   <iframe
                     src={`${embed.url}?rel=0&modestbranding=1&playsinline=1&autoplay=1&mute=1`}
                     title={`${alt} video preview`}
-                    className={`h-auto w-full rounded-2xl bg-black ${embed.isShort ? 'aspect-[9/16]' : 'aspect-video max-w-[min(100vw-2rem,1200px)]'}`}
-                    style={embed.isShort ? { maxWidth: 'min(calc((100dvh - 6rem) * 9 / 16), 438px)' } : undefined}
+                    className="h-auto w-full max-w-[min(100vw-2rem,1200px)] rounded-2xl bg-black aspect-video"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
                     referrerPolicy="strict-origin-when-cross-origin"
