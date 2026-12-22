@@ -1642,6 +1642,8 @@ export const ProductDetail: React.FC = () => {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewMessage, setReviewMessage] = useState('');
   const [showNotifyModal, setShowNotifyModal] = useState(false);
+  const [showSizeRequiredModal, setShowSizeRequiredModal] = useState(false);
+  const [pendingSizeAction, setPendingSizeAction] = useState<'cart' | 'buy' | null>(null);
   const [notifySubmitting, setNotifySubmitting] = useState(false);
   const [notifyMessage, setNotifyMessage] = useState('');
   const [couponMessage, setCouponMessage] = useState('');
@@ -2005,6 +2007,7 @@ export const ProductDetail: React.FC = () => {
   const handleSelectSize = (size: string) => {
     setSelectedSize(size);
     setSizeError('');
+    setShowSizeRequiredModal(false);
     if (!product) return;
     const option = colorListings.find((item) => item.sizeKey === getVariantSizeKey(size, product));
     if (!option) return;
@@ -2204,6 +2207,8 @@ export const ProductDetail: React.FC = () => {
     }
     if (requiresRingSize && !selectedSize) {
       setSizeError('Please select a ring size before adding to cart.');
+      setPendingSizeAction('cart');
+      setShowSizeRequiredModal(true);
       scrollToRequiredSize();
       return;
     }
@@ -2218,6 +2223,8 @@ export const ProductDetail: React.FC = () => {
     }
     if (requiresRingSize && !selectedSize) {
       setSizeError('Please select a ring size before buying.');
+      setPendingSizeAction('buy');
+      setShowSizeRequiredModal(true);
       scrollToRequiredSize();
       return;
     }
@@ -2234,6 +2241,14 @@ export const ProductDetail: React.FC = () => {
     }
     navigate('/checkout');
   }, [canAdd, handleAddToCart, handleOpenNotify, navigate, requiresRingSize, selectedSize, user, scrollToRequiredSize]);
+
+  useEffect(() => {
+    if (!selectedSize || !pendingSizeAction) return;
+    const action = pendingSizeAction;
+    setPendingSizeAction(null);
+    if (action === 'buy') handleBuyNowClick();
+    else handleAddButtonClick();
+  }, [selectedSize, pendingSizeAction, handleAddButtonClick, handleBuyNowClick]);
 
   const handleReviewImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []).filter((file) => file.type.startsWith('image/')).slice(0, 2);
@@ -3685,12 +3700,25 @@ export const ProductDetail: React.FC = () => {
               Overview
             </span>
             {productOverview ? (
-              <p
-                className="mt-1.5 max-w-[680px] text-left text-sm leading-6 text-slate-700 sm:text-base sm:leading-7"
-                dangerouslySetInnerHTML={productOverview.html ? { __html: productOverview.html } : undefined}
-              >
-                {productOverview.html ? undefined : productOverview.description}
-              </p>
+              <div className="mt-1.5 max-w-[680px]">
+                <div
+                  className={`product-overview-summary text-left text-sm leading-6 text-slate-700 sm:text-base sm:leading-7 ${!isHeroDescriptionExpanded ? 'line-clamp-4' : ''}`}
+                  dangerouslySetInnerHTML={productOverview.html ? { __html: productOverview.html } : undefined}
+                >
+                  {productOverview.html ? undefined : productOverview.description}
+                </div>
+                {String(productOverview.description || '').length > 220 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsHeroDescriptionExpanded((previous) => !previous)}
+                    aria-expanded={isHeroDescriptionExpanded}
+                    className="mt-1.5 inline-flex min-h-8 items-center gap-1 text-xs font-bold text-[#8a6a20] transition hover:text-slate-950 sm:text-sm"
+                  >
+                    {isHeroDescriptionExpanded ? 'Read less' : 'Read more'}
+                    <span aria-hidden="true">{isHeroDescriptionExpanded ? '↑' : '↓'}</span>
+                  </button>
+                )}
+              </div>
             ) : (
               <>
                 <div className={`relative max-w-none ${isTfxV5Band ? 'mt-1' : 'mt-1.5'}`}>
@@ -4420,6 +4448,29 @@ export const ProductDetail: React.FC = () => {
         </div>
       </section>
       </div>
+
+      {showSizeRequiredModal && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/55 px-4 backdrop-blur-sm" role="presentation" onClick={() => { setShowSizeRequiredModal(false); setPendingSizeAction(null); }}>
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-2xl sm:p-6" role="alertdialog" aria-modal="true" aria-labelledby="size-required-title" onClick={(event) => event.stopPropagation()}>
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-2xl text-amber-700" aria-hidden="true">!</div>
+            <h2 id="size-required-title" className="mt-3 text-lg font-black text-slate-950">Please select the size</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Choose an available ring size before adding this ring to your cart.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowSizeRequiredModal(false);
+                scrollToRequiredSize();
+              }}
+              className="mt-5 min-h-11 w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold !text-white transition hover:bg-slate-800"
+            >
+              Choose ring size
+            </button>
+            <button type="button" onClick={() => { setShowSizeRequiredModal(false); setPendingSizeAction(null); }} className="mt-3 min-h-10 px-4 text-sm font-semibold text-slate-600 hover:text-slate-950">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {showNotifyModal && product && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/70 px-4 backdrop-blur">

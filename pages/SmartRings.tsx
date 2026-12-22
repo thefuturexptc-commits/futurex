@@ -76,6 +76,9 @@ interface RingPageReview {
 export const SmartRings: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedRingColors, setSelectedRingColors] = useState<Record<string, string>>({});
+  const [selectedRingSizes, setSelectedRingSizes] = useState<Record<string, string>>({});
+  const [pendingSizeAction, setPendingSizeAction] = useState<{ productId: string; action: 'cart' | 'buy' } | null>(null);
+  const [isSizeDialogOpen, setIsSizeDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [heroTextProgress, setHeroTextProgress] = useState(0);
@@ -158,12 +161,24 @@ export const SmartRings: React.FC = () => {
   }, []);
 
 
-  const handleAddToCart = (product: Product) => {
-    addToCart(product, 1);
+  const handleAddToCart = (product: Product, selectedColorName?: string, selectedSize?: string) => {
+    if (!selectedSize) {
+      setPendingSizeAction({ productId: product.id, action: 'cart' });
+      setIsSizeDialogOpen(true);
+      return;
+    }
+    const color = product.colors?.find((item) => item.name === selectedColorName);
+    addToCart({ ...product, selectedColorName, selectedColorHex: color?.hex, selectedSize }, 1);
   };
 
-  const handleBuyNow = (product: Product) => {
-    addToCart(product, 1, { openCart: false });
+  const handleBuyNow = (product: Product, selectedColorName?: string, selectedSize?: string) => {
+    if (!selectedSize) {
+      setPendingSizeAction({ productId: product.id, action: 'buy' });
+      setIsSizeDialogOpen(true);
+      return;
+    }
+    const color = product.colors?.find((item) => item.name === selectedColorName);
+    addToCart({ ...product, selectedColorName, selectedColorHex: color?.hex, selectedSize }, 1, { openCart: false });
     navigate(user ? '/checkout' : '/login?redirect=%2Fcheckout');
   };
 
@@ -297,6 +312,26 @@ export const SmartRings: React.FC = () => {
                 const ringColors = product.colors || [];
                 const selectedRingColor = ringColors.find((color) => color.name === selectedRingColors[product.id]) || ringColors[0];
                 const cardImage = selectedRingColor?.images?.[0] || getProductImage(product);
+                const matchingVariants = (product.variants || []).filter((variant) =>
+                  !selectedRingColor || variant.colorName.toLowerCase() === selectedRingColor.name.toLowerCase()
+                );
+                const colorMatchedSizeRows = (product.variants?.length ?? 0) > 0
+                  ? matchingVariants.flatMap((variant) => variant.sizes || [])
+                  : (product.variations || []).filter((variation) =>
+                      !variation.color || !selectedRingColor || variation.color.toLowerCase() === selectedRingColor.name.toLowerCase()
+                    );
+                const ringSizes = Array.from(new Map(
+                  colorMatchedSizeRows
+                    .filter((size) => String(size.size || '').trim())
+                    .map((size) => [String(size.size).trim(), { label: String(size.size).trim(), stock: Number(size.stock || 0) }])
+                ).values())
+                  .filter((size) => size.stock > 0)
+                  .sort((a, b) => {
+                    const aNumber = Number.parseFloat(a.label);
+                    const bNumber = Number.parseFloat(b.label);
+                    return Number.isFinite(aNumber) && Number.isFinite(bNumber) ? aNumber - bNumber : a.label.localeCompare(b.label);
+                  });
+                const selectedRingSize = selectedRingSizes[product.id] || '';
 
                 return (
                   <article
@@ -352,7 +387,10 @@ export const SmartRings: React.FC = () => {
                             <button
                               key={color.name}
                               type="button"
-                              onClick={() => setSelectedRingColors((current) => ({ ...current, [product.id]: color.name }))}
+                              onClick={() => {
+                                setSelectedRingColors((current) => ({ ...current, [product.id]: color.name }));
+                                setSelectedRingSizes((current) => ({ ...current, [product.id]: '' }));
+                              }}
                               aria-label={`${color.name} color`}
                               aria-pressed={selectedRingColor?.name === color.name}
                               title={color.name}
@@ -361,6 +399,30 @@ export const SmartRings: React.FC = () => {
                             />
                           ))}
                           <span className="text-[11px] text-slate-600">{selectedRingColor?.name}</span>
+                        </div>
+                      )}
+                      {ringSizes.length > 0 && (
+                        <div className="mt-2">
+                          <label htmlFor={`ring-size-${product.id}`} className="mb-1 block text-[11px] font-bold text-slate-700">Ring size</label>
+                          <select
+                            id={`ring-size-${product.id}`}
+                            value={selectedRingSize}
+                            onChange={(event) => {
+                              const size = event.target.value;
+                              setSelectedRingSizes((current) => ({ ...current, [product.id]: size }));
+                              if (pendingSizeAction?.productId === product.id && size) {
+                                const pendingAction = pendingSizeAction.action;
+                                setPendingSizeAction(null);
+                                setIsSizeDialogOpen(false);
+                                if (pendingAction === 'buy') handleBuyNow(product, selectedRingColor?.name, size);
+                                else handleAddToCart(product, selectedRingColor?.name, size);
+                              }
+                            }}
+                            className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                          >
+                            <option value="">Select an available size</option>
+                            {ringSizes.map((size) => <option key={size.label} value={size.label}>{size.label}</option>)}
+                          </select>
                         </div>
                       )}
                       <p className="mt-2 truncate text-xs font-medium leading-5 text-slate-600">{getCatalogLine(product)}</p>
@@ -382,14 +444,14 @@ export const SmartRings: React.FC = () => {
                       <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
                         <button
                           type="button"
-                          onClick={() => handleAddToCart(product)}
+                          onClick={() => handleAddToCart(product, selectedRingColor?.name, selectedRingSize)}
                           className="inline-flex h-8 items-center justify-center rounded-md bg-black px-2 text-[10px] font-black text-white transition hover:bg-slate-800 sm:text-[11px]"
                         >
                           Add to Cart
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleBuyNow(product)}
+                          onClick={() => handleBuyNow(product, selectedRingColor?.name, selectedRingSize)}
                           className="inline-flex h-8 items-center justify-center rounded-md bg-[#540000] px-2 text-[10px] font-black text-white transition hover:bg-[#3f0000] sm:text-[11px]"
                         >
                           Buy Now
@@ -539,6 +601,32 @@ export const SmartRings: React.FC = () => {
           </div>
         </div>
       </section>
+      {isSizeDialogOpen && pendingSizeAction && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 px-4 backdrop-blur-sm" role="presentation" onClick={() => { setIsSizeDialogOpen(false); setPendingSizeAction(null); }}>
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-2xl sm:p-6" role="alertdialog" aria-modal="true" aria-labelledby="catalog-size-required-title" onClick={(event) => event.stopPropagation()}>
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-2xl font-bold text-amber-700" aria-hidden="true">!</div>
+            <h2 id="catalog-size-required-title" className="mt-3 text-lg font-black text-slate-950">Please select the size</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Choose an available ring size to continue.</p>
+            <button
+              type="button"
+              onClick={() => {
+                const sizeSelect = document.getElementById(`ring-size-${pendingSizeAction.productId}`) as HTMLSelectElement | null;
+                setIsSizeDialogOpen(false);
+                sizeSelect?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                sizeSelect?.focus();
+                if (!sizeSelect) {
+                  const product = products.find((item) => item.id === pendingSizeAction.productId);
+                  if (product) navigate(`/product/${getProductSlug(product)}`);
+                }
+              }}
+              className="mt-5 min-h-11 w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold !text-white transition hover:bg-slate-800"
+            >
+              Choose ring size
+            </button>
+            <button type="button" onClick={() => { setIsSizeDialogOpen(false); setPendingSizeAction(null); }} className="mt-3 min-h-10 px-4 text-sm font-semibold text-slate-600 hover:text-slate-950">Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -10693,6 +10693,12 @@ html.dark .site-main-content .blog-post-page [class*="text-white"] {
   color: #0f172a !important;
 }
 
+/* Product overview text sits on a white surface in either site theme. */
+#root .product-detail-page .product-overview-summary,
+#root .product-detail-page .product-overview-summary * {
+  color: #334155 !important;
+}
+
 /* The post-video offer dialog uses a dark header in both site themes. */
 .product-detail-page .video-offer-card__header,
 .product-detail-page .video-offer-card__header h2 {
