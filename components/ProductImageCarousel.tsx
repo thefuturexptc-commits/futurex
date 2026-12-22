@@ -348,9 +348,9 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                 const embed = getYouTubeEmbed(previewMedia.src);
                 return embed ? (
                   <iframe
-                    src={`${embed.url}?rel=0&modestbranding=1&playsinline=1&autoplay=1&mute=1`}
+                    src={`${embed.url}?rel=0&modestbranding=1&playsinline=1&controls=1&autoplay=1&mute=1`}
                     title={`${alt} video preview`}
-                    className="h-auto w-full max-w-[min(100vw-2rem,1200px)] rounded-2xl bg-black aspect-video"
+                    className={`w-full rounded-2xl bg-black shadow-2xl ${embed.isShort ? 'aspect-[9/16] max-h-[calc(100dvh-5rem)] max-w-[min(calc(100vw-2rem),380px)]' : 'aspect-video max-h-[calc(100dvh-5rem)] max-w-[min(calc(100vw-2rem),1200px)]'}`}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
                     referrerPolicy="strict-origin-when-cross-origin"
