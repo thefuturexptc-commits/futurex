@@ -3876,7 +3876,7 @@ export const ProductDetail: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setIsBuyNowPressed(true);
-                      window.setTimeout(() => handleBuyNowClick(), 140);
+                      handleBuyNowClick();
                     }}
                     className={`product-buy-now flex min-h-[3.25rem] w-full min-w-0 items-center justify-center rounded-xl border-2 px-4 py-3 text-center text-sm font-semibold uppercase tracking-[0.04em] shadow-[0_1px_0_rgba(255,255,255,0.15)_inset] transition-all duration-300 ease-out active:translate-y-0 active:scale-[0.98] ${
                       isBuyNowPressed
@@ -4447,7 +4447,7 @@ export const ProductDetail: React.FC = () => {
               type="button"
               onClick={() => {
                 setIsBuyNowPressed(true);
-                window.setTimeout(() => handleBuyNowClick(), 140);
+                handleBuyNowClick();
               }}
               className={`product-buy-now min-h-11 min-w-[76px] rounded-xl border-2 px-2.5 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.03em] leading-tight shadow-[0_4px_12px_rgba(15,23,42,0.08)] transition-all duration-300 ease-out active:scale-[0.96] min-[360px]:min-w-[92px] min-[360px]:text-xs ${
                 isBuyNowPressed

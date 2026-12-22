@@ -13,6 +13,7 @@ export const Button: React.FC<ButtonProps> = ({
   className = '', 
   isLoading, 
   disabled,
+  type = 'button',
   ...props 
 }) => {
   const baseStyle = "inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#ff0033]/50 focus:ring-offset-2 focus:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed";
@@ -34,6 +35,7 @@ export const Button: React.FC<ButtonProps> = ({
     <button 
       className={`${baseStyle} ${variants[variant]} ${sizes[size]} holi-btn holi-btn-${variant} ${className}`} 
       disabled={disabled || isLoading}
+      type={type}
       {...props}
     >
       {isLoading ? (

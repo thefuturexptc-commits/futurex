@@ -4,8 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Product } from '../types';
 import { getProductReviews, getProductSlug, getProducts } from '../services/backend';
 import { isSameCollection } from '../utils/productCollections';
-import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
 import { getCatalogOffer } from '../utils/catalogPricing.js';
 import { smartRingBanner } from '../utils/collectionBanners';
@@ -82,8 +80,6 @@ export const SmartRings: React.FC = () => {
   const [ringReviews, setRingReviews] = useState<RingPageReview[]>([]);
   const [visibleRingReviewCount, setVisibleRingReviewCount] = useState(2);
   const catalogScrollerRef = useRef<HTMLDivElement | null>(null);
-  const { addToCart } = useCart();
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   const loadProducts = useCallback(() => {
@@ -158,13 +154,10 @@ export const SmartRings: React.FC = () => {
   }, []);
 
 
-  const handleAddToCart = (product: Product) => {
-    addToCart(product, 1);
-  };
-
-  const handleBuyNow = (product: Product) => {
-    addToCart(product, 1, { openCart: false });
-    navigate(user ? '/checkout' : '/login?redirect=%2Fcheckout');
+  // Ring purchases need a size. Send catalog actions through the product page
+  // so customers can choose a valid size before the cart or checkout flow.
+  const openRingProduct = (product: Product) => {
+    navigate(`/product/${getProductSlug(product)}`);
   };
 
   const scrollCatalogBy = (direction: -1 | 1) => {
@@ -382,14 +375,14 @@ export const SmartRings: React.FC = () => {
                       <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
                         <button
                           type="button"
-                          onClick={() => handleAddToCart(product)}
+                          onClick={() => openRingProduct(product)}
                           className="inline-flex h-8 items-center justify-center rounded-md bg-black px-2 text-[10px] font-black text-white transition hover:bg-slate-800 sm:text-[11px]"
                         >
-                          Add to Cart
+                          Choose Size
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleBuyNow(product)}
+                          onClick={() => openRingProduct(product)}
                           className="inline-flex h-8 items-center justify-center rounded-md bg-[#540000] px-2 text-[10px] font-black text-white transition hover:bg-[#3f0000] sm:text-[11px]"
                         >
                           Buy Now
