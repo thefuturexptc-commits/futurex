@@ -307,7 +307,31 @@ const FeaturedBannerTabs: React.FC<{ href: string }> = ({ href }) => {
   );
 };
 
-const HOME_BANNER_SLIDES = [
+const HOME_BANNER_SLIDES: Array<{
+  title: string;
+  href: string;
+  mediaHref?: string;
+  image: string;
+  mobileVideo?: string;
+  desktopVideo?: string;
+  alt: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  aspectRatio?: string;
+  duration: number;
+}> = [
+  {
+    title: 'Smart Bands',
+    href: '/smart-bands',
+    image: '/images/tfx5-smart-band-home-banner.webp',
+    mobileVideo: '/videos/smart-band-mobile.mp4',
+    desktopVideo: '/videos/smart-band-desktop.mp4',
+    alt: 'TheFutureX TFX5 AI Smart Band with a black display and metal strap',
+    imageWidth: 2400,
+    imageHeight: 1200,
+    aspectRatio: '2 / 1',
+    duration: 14000,
+  },
   {
     title: 'Bladeless Fans',
     href: '/bladeless-fan',
@@ -318,16 +342,6 @@ const HOME_BANNER_SLIDES = [
     imageHeight: 1200,
     aspectRatio: '2 / 1',
     duration: 9000,
-  },
-  {
-    title: 'Smart Bands',
-    href: '/smart-bands',
-    image: '/images/tfx5-smart-band-home-banner.webp',
-    alt: 'TheFutureX TFX5 AI Smart Band with a black display and metal strap',
-    imageWidth: 2400,
-    imageHeight: 1200,
-    aspectRatio: '2 / 1',
-    duration: 14000,
   },
   {
     title: 'Smart Rings',
@@ -437,7 +451,20 @@ const HomeBanner: React.FC = () => {
         }}
       >
         <Link to={slide.mediaHref ?? slide.href} aria-label={`View ${slide.title}`} className="absolute inset-0">
-          {slide.image ? (
+          {slide.mobileVideo && slide.desktopVideo ? (
+            <video
+              className="absolute inset-0 h-full w-full object-cover"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload={activeIndex === 1 ? 'auto' : 'none'}
+              aria-label={`${slide.title} video banner`}
+            >
+              <source src={slide.mobileVideo} type="video/mp4" media="(max-width: 639px)" />
+              <source src={slide.desktopVideo} type="video/mp4" />
+            </video>
+          ) : slide.image ? (
             <img
               src={slide.image}
               alt={slide.alt}
