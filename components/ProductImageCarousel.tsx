@@ -338,7 +338,7 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
             <button
               type="button"
               autoFocus
-              className="absolute right-4 top-4 rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
+              className="absolute right-4 top-4 z-[140] rounded-lg border border-white/30 bg-black/40 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
               onClick={closePreview}
             >
               Close
@@ -355,8 +355,7 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                       <iframe
                         src={`https://www.youtube.com/embed/${embed.url.split('/').pop()}?autoplay=1&mute=1&controls=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
                         title={`${alt} video preview`}
-                        className="pointer-events-none h-full w-full origin-top-left bg-black"
-                        style={{ transform: 'scale(1.6)', transformOrigin: 'top left', width: '100%', height: '100%' }}
+                        className="pointer-events-none h-full w-full bg-black"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
                         loading="eager"
