@@ -2128,6 +2128,12 @@ export const ProductDetail: React.FC = () => {
     }
   }, [product, pricedProduct, selectedColor, selectedSize, activeImages, addToCart]);
 
+  const scrollToRequiredSize = useCallback(() => {
+    const selectors = Array.from(document.querySelectorAll<HTMLElement>('[data-product-size-selector]'));
+    const visibleSelector = selectors.find((selector) => selector.getClientRects().length > 0);
+    visibleSelector?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
   const handleApplyProductCoupon = useCallback(() => {
     const digits = surprisePhone.replace(/\D/g, '');
     const normalizedPhone = digits.length === 12 && digits.startsWith('91')
@@ -2198,11 +2204,12 @@ export const ProductDetail: React.FC = () => {
     }
     if (requiresRingSize && !selectedSize) {
       setSizeError('Please select a ring size before adding to cart.');
+      scrollToRequiredSize();
       return;
     }
     setSizeError('');
     handleAddToCart();
-  }, [canAdd, handleOpenNotify, requiresRingSize, selectedSize, handleAddToCart]);
+  }, [canAdd, handleOpenNotify, requiresRingSize, selectedSize, handleAddToCart, scrollToRequiredSize]);
 
   const handleBuyNowClick = useCallback((options?: { preferredPayment?: 'emi' }) => {
     if (!canAdd) {
@@ -2211,6 +2218,7 @@ export const ProductDetail: React.FC = () => {
     }
     if (requiresRingSize && !selectedSize) {
       setSizeError('Please select a ring size before buying.');
+      scrollToRequiredSize();
       return;
     }
     setSizeError('');
@@ -2225,7 +2233,7 @@ export const ProductDetail: React.FC = () => {
       return;
     }
     navigate('/checkout');
-  }, [canAdd, handleAddToCart, handleOpenNotify, navigate, requiresRingSize, selectedSize, user]);
+  }, [canAdd, handleAddToCart, handleOpenNotify, navigate, requiresRingSize, selectedSize, user, scrollToRequiredSize]);
 
   const handleReviewImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []).filter((file) => file.type.startsWith('image/')).slice(0, 2);
@@ -3635,7 +3643,7 @@ export const ProductDetail: React.FC = () => {
               )}
 
               {requiresRingSize && (
-                <div className="rounded-xl bg-[#f5fbfb] p-3 text-left sm:p-4">
+                <div data-product-size-selector className="rounded-xl bg-[#f5fbfb] p-3 text-left sm:p-4">
                   <p className="mb-3 text-xs font-black text-slate-950 sm:text-sm">Select {isRingProduct ? 'Ring Size' : 'Size'}{selectedSize ? ` - ${selectedSize}` : ' *'}</p>
                   <div className="grid grid-cols-3 gap-2">
                     {availableSizes.map((sizeRow) => {
@@ -3660,7 +3668,7 @@ export const ProductDetail: React.FC = () => {
                       );
                     })}
                   </div>
-                  {sizeError && <p className="mt-2 text-xs font-semibold text-red-600">{sizeError}</p>}
+                  {sizeError && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{sizeError}</p>}
                 </div>
               )}
             </div>
@@ -3807,7 +3815,7 @@ export const ProductDetail: React.FC = () => {
               )}
 
               {requiresRingSize && (
-                <div className="mt-5 min-w-0 max-w-full rounded-xl border border-slate-200 bg-white p-3">
+                <div data-product-size-selector className="mt-5 min-w-0 max-w-full rounded-xl border border-slate-200 bg-white p-3">
                   <p className="text-sm font-medium text-slate-500">
                     {isRingProduct ? 'Ring Size' : 'Size'}
                     <span className="mx-1 text-slate-300">-</span>
@@ -3842,7 +3850,7 @@ export const ProductDetail: React.FC = () => {
                       );
                     })}
                   </div>
-                  {sizeError && <p className="mt-2 text-xs font-semibold text-red-600">{sizeError}</p>}
+                  {sizeError && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{sizeError}</p>}
                 </div>
               )}
 
@@ -4459,6 +4467,7 @@ export const ProductDetail: React.FC = () => {
             </button>
           )}
         </div>
+        {sizeError && <p role="alert" className="mx-auto mt-2 max-w-7xl text-center text-xs font-bold text-red-600">Please select the size</p>}
       </div>
     </div>
   );

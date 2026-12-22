@@ -1,6 +1,8 @@
 import { ringFaqs } from '../utils/categoryFaqs.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { Product } from '../types';
 import { getProductReviews, getProductSlug, getProducts } from '../services/backend';
 import { isSameCollection } from '../utils/productCollections';
@@ -81,6 +83,8 @@ export const SmartRings: React.FC = () => {
   const [visibleRingReviewCount, setVisibleRingReviewCount] = useState(2);
   const catalogScrollerRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
+  const { addToCart } = useCart();
+  const { user } = useAuth();
 
   const loadProducts = useCallback(() => {
     let cancelled = false;
@@ -154,10 +158,13 @@ export const SmartRings: React.FC = () => {
   }, []);
 
 
-  // Ring purchases need a size. Send catalog actions through the product page
-  // so customers can choose a valid size before the cart or checkout flow.
-  const openRingProduct = (product: Product) => {
-    navigate(`/product/${getProductSlug(product)}`);
+  const handleAddToCart = (product: Product) => {
+    addToCart(product, 1);
+  };
+
+  const handleBuyNow = (product: Product) => {
+    addToCart(product, 1, { openCart: false });
+    navigate(user ? '/checkout' : '/login?redirect=%2Fcheckout');
   };
 
   const scrollCatalogBy = (direction: -1 | 1) => {
@@ -375,14 +382,14 @@ export const SmartRings: React.FC = () => {
                       <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
                         <button
                           type="button"
-                          onClick={() => openRingProduct(product)}
+                          onClick={() => handleAddToCart(product)}
                           className="inline-flex h-8 items-center justify-center rounded-md bg-black px-2 text-[10px] font-black text-white transition hover:bg-slate-800 sm:text-[11px]"
                         >
-                          Choose Size
+                          Add to Cart
                         </button>
                         <button
                           type="button"
-                          onClick={() => openRingProduct(product)}
+                          onClick={() => handleBuyNow(product)}
                           className="inline-flex h-8 items-center justify-center rounded-md bg-[#540000] px-2 text-[10px] font-black text-white transition hover:bg-[#3f0000] sm:text-[11px]"
                         >
                           Buy Now
