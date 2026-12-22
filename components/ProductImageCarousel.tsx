@@ -348,15 +348,26 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                 const embed = getYouTubeEmbed(previewMedia.src);
                 return embed ? (
                   embed.isShort ? (
-                    <div className="aspect-[9/16] w-full max-h-[calc(100dvh-5rem)] max-w-[min(calc(100vw-2rem),380px)] overflow-hidden rounded-2xl bg-black shadow-2xl">
+                    <div
+                      className="aspect-[9/16] flex-none overflow-hidden rounded-2xl bg-black shadow-2xl"
+                      style={{ width: 'min(380px, calc((100dvh - 5rem) * 9 / 16), calc(100vw - 2rem))' }}
+                    >
                       <iframe
-                        src={`${embed.url}?rel=0&modestbranding=1&playsinline=1&controls=1&autoplay=1&mute=1`}
+                        src={`https://www.youtube.com/embed/${embed.url.split('/').pop()}?autoplay=1&mute=1&controls=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
                         title={`${alt} video preview`}
-                        className="h-full w-full origin-top-left bg-black"
-                        style={{ transform: 'scale(2.4)', transformOrigin: 'top left', width: '100%', height: '100%' }}
+                        className="pointer-events-none h-full w-full origin-top-left bg-black"
+                        style={{ transform: 'scale(1.6)', transformOrigin: 'top left', width: '100%', height: '100%' }}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
+                        loading="eager"
                         referrerPolicy="strict-origin-when-cross-origin"
+                      />
+                      <a
+                        href={`https://www.youtube.com/${embed.isShort ? 'shorts' : 'watch'}${embed.isShort ? `/${embed.url.split('/').pop()}` : `?v=${embed.url.split('/').pop()}`}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute inset-0 z-10 rounded-2xl"
+                        aria-label={`Open ${alt} video on YouTube`}
                         onClick={(event) => event.stopPropagation()}
                       />
                     </div>
@@ -364,7 +375,7 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                     <iframe
                       src={`${embed.url}?rel=0&modestbranding=1&playsinline=1&controls=1&autoplay=1&mute=1`}
                       title={`${alt} video preview`}
-                      className="aspect-video max-h-[calc(100dvh-5rem)] w-full max-w-[min(calc(100vw-2rem),1200px)] rounded-2xl bg-black shadow-2xl"
+                      className="aspect-video h-auto w-full max-w-[min(calc(100vw-2rem),1200px)] rounded-2xl bg-black shadow-2xl"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
                       referrerPolicy="strict-origin-when-cross-origin"
