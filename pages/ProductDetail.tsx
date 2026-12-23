@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useState, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { LoadingFallback } from '../components/LoadingFallback';
 import { Product, ProductColor, ProductPublicReview } from '../types';
@@ -8,6 +9,8 @@ import { useAuthModal } from '../context/AuthModalContext';
 import { auth } from '../services/firebaseConfig';
 import { addOfferLead, addProductNotifyRequest, addProductReview, getProductById, getProductFallbackById, getProductReviews, getProductSlug, getProducts, getUserOrders, toProductSlug, uploadFile } from '../services/backend';
 import { ProductImageCarousel } from '../components/ProductImageCarousel';
+import { FestiveOfferSanta } from '../components/FestiveOfferSanta';
+import { ProductPageFestiveDecor } from '../components/ProductPageFestiveDecor';
 import { getYouTubeEmbed } from '../utils/youtube';
 import { DeliveryEstimate } from '../components/DeliveryEstimate';
 import { ReviewPhotos } from '../components/ReviewPhotos';
@@ -20,6 +23,7 @@ import { removeJsonLd, setJsonLd, setProductSocialMetadata, setSeoMetadata, stri
 import { formatInrAmount, getAutomaticOfferItemPricing, getPrepaidDiscountForItems, isTfxV5Band as isTfxV5OfferExcluded } from '../utils/coupons';
 import { getProductModelIdentifiers } from '../utils/productSearch';
 import { getFanFlipkartListing } from '../utils/fanListings';
+import { formatRingSizeLabel, formatRingSizeList, getRingInnerDiameterMm } from '../utils/ringSizing';
 import { getStorefrontFlipkartListings } from '../utils/storefrontFlipkartListings.js';
 import { productToAnalyticsItem, pushDataLayerEvent } from '../services/analytics';
 import { getProductHeading, getProductPresentation } from '../utils/productPresentation';
@@ -1095,7 +1099,7 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
   mobileDetails = false,
 }) => {
   const [isWarrantyExpanded, setIsWarrantyExpanded] = useState(false);
-  const warrantyText = product ? getProductWarranty(product) : 'Brand-backed help';
+  const warrantyText = product ? getWarrantyDisplayText(productFamily) : 'Brand-backed help';
   const registrationPath = product ? `/register-warranty?product=${encodeURIComponent(product.name)}` : '/register-warranty';
   const tileTitleClass = dark
     ? 'break-words text-[10px] font-semibold leading-3 text-primary-200 sm:text-xs sm:leading-normal'
@@ -1942,7 +1946,7 @@ export const ProductDetail: React.FC = () => {
       ...monitoringSpecs,
       ...listingSpecs,
     };
-    const warrantySpecs = product ? { ...getWarrantySpecEntries(warrantyFamily), 'Warranty Period': getProductWarranty(product) } : {};
+    const warrantySpecs = product ? { ...getWarrantySpecEntries(warrantyFamily), 'Warranty Period': getWarrantyDisplayText(warrantyFamily) } : {};
     const mergedSpecs: Record<string, string> = { ...baseMergedSpecs, ...warrantySpecs };
     const hasModelSpec = Object.keys(mergedSpecs).some((key) => /model|sku|serial|code|item\s*no|product\s*id|pid/i.test(key));
     const specsWithModel = primaryProductModel && !hasModelSpec
@@ -2777,6 +2781,7 @@ export const ProductDetail: React.FC = () => {
   const mobileBatterySpecEntries = batterySpecEntries.length > 0 ? batterySpecEntries : [fallbackBatteryEntry];
   const selectedColorName = selectedColor?.name || product.colors?.[0]?.name || '';
   const selectedSizeLabel = selectedSize || availableSizes[0]?.size || '';
+  const selectedSizeDisplay = productFamily === 'ring' ? formatRingSizeLabel(selectedSizeLabel) : String(selectedSizeLabel);
   const availableColorNames = uniqueCleanValues([
     ...(product.colors || []).map((color) => color.name),
     ...(product.variants || []).map((variant) => variant.colorName || variant.color),
@@ -2789,18 +2794,18 @@ export const ProductDetail: React.FC = () => {
     : availableColorNames.length > 0
       ? availableColorNames.join(', ')
       : 'Black, Silver, Rose Gold');
-  const ringSizeText = detailedProductSpecs['Available Ring Sizes'] || (ringColorSizeCatalog
+  const ringSizeText = formatRingSizeList(detailedProductSpecs['Available Ring Sizes'] || (ringColorSizeCatalog
     ? formatRingColorSizeCatalog(ringColorSizeCatalog)
     : availableRingSizeLabels.length > 0
       ? availableRingSizeLabels.join(', ')
-      : STANDARD_RING_SIZE_OPTIONS.join(', '));
+      : STANDARD_RING_SIZE_OPTIONS.join(', ')));
   const styleSpecEntries: Array<[string, string]> = [
     ...(productFamily === 'ring' ? [['Shape', 'Round'] as [string, string]] : []),
     ['Style Name', 'Modern'],
     ...(productFamily === 'ring' ? [['Available Colors', ringColorText] as [string, string]] : []),
     ...(productFamily === 'ring' ? [['Available Sizes', ringSizeText] as [string, string]] : []),
     ...(selectedColorName
-      ? [['Colour', `${selectedColorName}${selectedSizeLabel ? ` - Size ${selectedSizeLabel}` : ''}`] as [string, string]]
+      ? [['Colour', `${selectedColorName}${selectedSizeLabel ? ` - Size ${selectedSizeDisplay}` : ''}`] as [string, string]]
       : []),
     ...(selectedColorName && productFamily === 'band'
       ? [['Band Color', selectedColorName] as [string, string]]
@@ -2814,7 +2819,7 @@ export const ProductDetail: React.FC = () => {
     ...styleSpecEntries.filter(([key]) => !existingSpecKeys.has(key.trim().toLowerCase())),
     ...specEntries,
   ].filter(([key]) => !detailedProductContent || (!WARRANTY_SPEC_LABELS.has(key) && key !== 'Warranty'));
-  const warrantySpecEntries = existingProductInformationSpecEntries.filter(([key]) => WARRANTY_SPEC_LABELS.has(key));
+  const warrantySpecEntries = Object.entries(getWarrantySpecEntries(productFamily));
   const suppliedSpecs = isQ8ProProduct ? Q8_PRO_SPECS
     : isTp09ProListing ? TP09_PRO_LISTING_SPECS
     : isWallMount4319bListing ? WALL_MOUNT_4319B_SPECS
@@ -2861,9 +2866,34 @@ export const ProductDetail: React.FC = () => {
     : isWallMount4319bListing ? WALL_MOUNT_4319B_DESCRIPTION_HTML
     : isStandardBand ? SMART_BAND_2208A_DESCRIPTION_HTML
     : isSmartSleepMonitor ? SMART_SLEEP_MONITOR_DESCRIPTION_HTML : '';
-  const productDescriptionHtml = product.useCatalogDescription && product.description?.trim() ? existingProductDescriptionHtml : suppliedDescriptionHtml
+  const baseProductDescriptionHtml = product.useCatalogDescription && product.description?.trim() ? existingProductDescriptionHtml : suppliedDescriptionHtml
     ? sanitizeProductDescriptionHtml(suppliedDescriptionHtml) + (isSmartSleepMonitor ? '' : existingProductDescriptionHtml)
     : existingProductDescriptionHtml;
+  const ringMeasuringGuideHtml = isRingProduct
+    ? `<h3>How to Measure Your Ring Size</h3>
+       <p>Follow these steps to find your ring size at home:</p>
+       <ol>
+         <li>Wrap a long, non-elastic piece of string or paper around your finger.</li>
+         <li>Adjust it to fit closely without being too loose or too tight.</li>
+         <li>Mark where the string or paper meets.</li>
+         <li>Lay it flat and measure its length. Measure several times for a more accurate result.</li>
+       </ol>`
+    : '';
+  const ringWarrantyDescriptionHtml = isRingProduct
+    ? `<h3>Warranty Terms</h3>${Object.entries(getWarrantySpecEntries('ring')).map(([label, value]) => `<p><strong>${formatSpecLabel(label)}:</strong> ${value}</p>`).join('')}`
+    : '';
+  const safeRingMeasuringGuideHtml = sanitizeProductDescriptionHtml(ringMeasuringGuideHtml);
+  const safeRingWarrantyDescriptionHtml = sanitizeProductDescriptionHtml(ringWarrantyDescriptionHtml);
+  const ringSizingStepPattern = /(<p>\s*<strong>Step 1:\s*Choose the Correct Ring Size<\/strong>\s*<\/p>[\s\S]*?<\/ul>)/i;
+  const hasRingSizingStep = ringSizingStepPattern.test(baseProductDescriptionHtml || '');
+  const descriptionWithRingSizing = safeRingMeasuringGuideHtml
+    ? hasRingSizingStep
+      ? (baseProductDescriptionHtml || '').replace(ringSizingStepPattern, `$1${safeRingMeasuringGuideHtml}`)
+      : `${baseProductDescriptionHtml || ''}${safeRingMeasuringGuideHtml}`
+    : baseProductDescriptionHtml;
+  const productDescriptionHtml = safeRingWarrantyDescriptionHtml
+    ? `${descriptionWithRingSizing || ''}${safeRingWarrantyDescriptionHtml}`
+    : descriptionWithRingSizing;
   const ringOverviewSections = [
     {
       title: 'Smart Ring',
@@ -3288,10 +3318,20 @@ export const ProductDetail: React.FC = () => {
                 <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-900 sm:text-base">Product specifications</h3>
                 <div className="overflow-hidden rounded-xl border border-slate-200">
                   {existingProductInformationSpecEntries.filter(([key]) => !WARRANTY_SPEC_LABELS.has(key)).map(([key, value], index) => (
-                    <div key={key} className={`grid grid-cols-[0.38fr_0.62fr] gap-3 px-3 py-3 text-xs sm:px-4 sm:text-sm ${index % 2 ? 'bg-slate-50' : 'bg-white'}`}>
-                      <span className="font-medium text-slate-500">{formatSpecLabel(key)}</span>
-                      <span className="leading-5 text-slate-800">{String(value ?? '')}</span>
-                    </div>
+                    <React.Fragment key={key}>
+                      <div className={`grid grid-cols-[0.38fr_0.62fr] gap-3 px-3 py-3 text-xs sm:px-4 sm:text-sm ${index % 2 ? 'bg-slate-50' : 'bg-white'}`}>
+                        <span className="font-medium text-slate-500">{formatSpecLabel(key)}</span>
+                        <span className="leading-5 text-slate-800">{String(value ?? '')}</span>
+                      </div>
+                      {isRingProduct && /available.*sizes/i.test(key) && (
+                        <div className="product-ring-sizing-guide col-span-2 border-t border-slate-200 bg-white px-3 py-4 sm:px-4">
+                          <div
+                            className="product-rich-description text-sm leading-6 text-slate-700 sm:text-base sm:leading-7"
+                            dangerouslySetInnerHTML={{ __html: safeRingMeasuringGuideHtml }}
+                          />
+                        </div>
+                      )}
+                    </React.Fragment>
                   ))}
                 </div>
               </section>
@@ -3325,7 +3365,7 @@ export const ProductDetail: React.FC = () => {
                 <h3 className="text-sm font-bold text-slate-900 sm:text-base">{formatSpecLabel(key)}</h3>
                 <p className="mt-1.5 whitespace-pre-line text-xs leading-6 text-slate-600 sm:text-sm sm:leading-7">{String(value ?? '')}</p>
               </div>
-            )) : <p className="text-sm leading-6 text-slate-600">{product.warranty || getProductWarranty(product)}. Contact TheFutureX support for warranty assistance.</p>}
+            )) : <p className="text-sm leading-6 text-slate-600">{getWarrantyDisplayText(productFamily)}. Contact TheFutureX support for warranty assistance.</p>}
           </div>
         )}
       </div>
@@ -3487,7 +3527,7 @@ export const ProductDetail: React.FC = () => {
         />
       )}
       {showVideoOfferCard && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/70 px-3 py-3 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-labelledby="video-offer-title">
+        createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/70 px-3 py-3 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-labelledby="video-offer-title">
           <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
             <div className="video-offer-card__header relative bg-gradient-to-r from-[#17213b] to-[#071326] px-6 py-5 !text-white">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] !text-[#f2d29a]">Special offer</p>
@@ -3496,21 +3536,24 @@ export const ProductDetail: React.FC = () => {
                 ×
               </button>
             </div>
-            <div className="p-4 min-[380px]:p-6">
-              <p className="text-xs font-bold text-slate-600">{displayProductName}</p>
-              <p className="text-3xl font-black text-slate-950">
-                {videoOfferSavings > 0 ? `Save ${formatInrAmount(videoOfferSavings)}` : 'Special price today'}
-              </p>
-              {videoOfferSavings > 0 && !hidePercentageOffer && <p className="mt-1 text-sm font-bold text-emerald-700">{videoOfferPercent}% off the regular price</p>}
-              <p className="mt-2 text-sm font-semibold text-slate-700">
-                Now {formatInrAmount(displayedPrice)}{videoOfferMrp > displayedPrice && <> · <span className="text-slate-500">MRP </span><span className="text-slate-500 line-through">{formatInrAmount(videoOfferMrp)}</span></>}
-              </p>
+            <div className="video-offer-body relative p-4 min-[380px]:p-6">
+              <div className="video-offer-savings-copy relative z-[1]">
+                <p className="text-xs font-bold text-slate-600">{displayProductName}</p>
+                <p className="text-3xl font-black text-slate-950">
+                  {videoOfferSavings > 0 ? `Save ${formatInrAmount(videoOfferSavings)}` : 'Special price today'}
+                </p>
+                {videoOfferSavings > 0 && !hidePercentageOffer && <p className="mt-1 text-sm font-bold text-emerald-700">{videoOfferPercent}% off the regular price</p>}
+                <p className="mt-2 text-sm font-semibold text-slate-700">
+                  Now {formatInrAmount(displayedPrice)}{videoOfferMrp > displayedPrice && <> · <span className="text-slate-500">MRP </span><span className="text-slate-500 line-through">{formatInrAmount(videoOfferMrp)}</span></>}
+                </p>
+              </div>
+              <FestiveOfferSanta />
               <div className="mt-5 rounded-xl bg-[#f5f8ff] p-4">
                 <p className="text-sm font-black text-slate-950">Easy EMI available</p>
                 <p className="mt-1 text-xs leading-5 text-slate-600">Choose EMI at checkout to spread your payment into monthly instalments.</p>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">
-                <button type="button" onClick={() => setShowVideoOfferCard(false)} className="rounded-lg border border-slate-300 px-4 py-3 text-xs font-black uppercase tracking-[0.08em] text-slate-800 transition hover:border-slate-950">
+                <button type="button" onClick={() => setShowVideoOfferCard(false)} className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-xs font-black uppercase tracking-[0.08em] !text-slate-800 transition hover:border-slate-950 hover:bg-slate-50">
                   Continue
                 </button>
                 <button type="button" onClick={() => { setShowVideoOfferCard(false); setShowEmiModal(true); }} className="rounded-lg bg-slate-950 px-4 py-3 text-xs font-black uppercase tracking-[0.08em] !text-white transition hover:bg-slate-800">
@@ -3519,7 +3562,7 @@ export const ProductDetail: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </div>, document.body)
       )}
       {useMarketplaceArrangement && (
         <>
@@ -3559,7 +3602,8 @@ export const ProductDetail: React.FC = () => {
               : 'lg:grid-cols-[minmax(0,1.14fr)_minmax(0,0.86fr)] lg:gap-14'
           }`}
         >
-          <div ref={productGalleryRef} className="order-1 min-w-0 max-w-full scroll-mt-28 space-y-4 overflow-hidden sm:space-y-6 lg:sticky lg:top-24 lg:order-none lg:row-span-2 lg:overflow-visible">
+          <div ref={productGalleryRef} className="product-festive-gallery order-1 min-w-0 max-w-full scroll-mt-28 space-y-4 overflow-hidden sm:space-y-6 lg:sticky lg:top-24 lg:order-none lg:row-span-2 lg:overflow-visible">
+            <ProductPageFestiveDecor />
             <ProductImageCarousel
               key={product.id}
               productId={product.id}
@@ -3659,7 +3703,7 @@ export const ProductDetail: React.FC = () => {
 
               {requiresRingSize && (
                 <div data-product-size-selector className="rounded-xl bg-[#f5fbfb] p-3 text-left sm:p-4">
-                  <p className="mb-3 text-xs font-black text-slate-950 sm:text-sm">Select {isRingProduct ? 'Ring Size' : 'Size'}{selectedSize ? ` - ${selectedSize}` : ' *'}</p>
+                  <p className="mb-3 text-xs font-black text-slate-950 sm:text-sm">Select {isRingProduct ? 'Ring Size' : 'Size'}{selectedSize ? ` - ${isRingProduct ? formatRingSizeLabel(selectedSize) : selectedSize}` : ' *'}{isRingProduct && <span className="ml-1 text-[10px] font-medium text-slate-500">(US size · inner diameter)</span>}</p>
                   <div className="grid grid-cols-3 gap-2">
                     {availableSizes.map((sizeRow) => {
                       const sizeLabel = String(sizeRow.size).trim();
@@ -3678,6 +3722,7 @@ export const ProductDetail: React.FC = () => {
                           } ${outOfStock ? 'cursor-not-allowed opacity-40' : ''}`}
                         >
                           <span className="block">{sizeLabel}</span>
+                          {isRingProduct && getRingInnerDiameterMm(sizeLabel) && <span className="mt-0.5 block text-[10px] font-medium opacity-75">{getRingInnerDiameterMm(sizeLabel)} mm</span>}
                           {outOfStock && <span className="mt-0.5 block text-[10px] font-bold normal-case text-red-600">Out of stock</span>}
                         </button>
                       );
@@ -3695,6 +3740,7 @@ export const ProductDetail: React.FC = () => {
             )}
             <h1 className={`${isFeaturedBandProduct || isMegaPriceDropBand ? (isTfxV5Band ? 'mt-2' : 'mt-3') : 'mt-4'} product-detail-title max-w-[560px] break-words text-left ${isTfxV5Band ? 'text-[1.12rem] leading-[1.16]' : 'text-[1.3rem] leading-[1.22]'} font-semibold tracking-[-0.01em] text-slate-950 sm:text-[1.5rem] md:text-[1.65rem] lg:text-[1.78rem] xl:text-[1.9rem] 2xl:text-[2.05rem]`}>
               {getProductHeading(product)}
+              <span className="product-festive-title-stars" aria-hidden="true"> ✦</span>
             </h1>
             <span className={`${isTfxV5Band ? 'mt-2' : 'mt-3'} inline-flex w-fit items-center rounded-full border border-[#b89452]/25 bg-[#fbf8f0] px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-[#8a6a20]`}>
               Overview
@@ -3765,6 +3811,10 @@ export const ProductDetail: React.FC = () => {
           {useMarketplaceArrangement && (
             <aside className="product-purchase-panel product-panel-in order-3 w-full min-w-0 max-w-full overflow-hidden bg-white text-left lg:col-start-2 lg:row-start-2 lg:order-none">
               <div className="product-pricing-card rounded-2xl border border-slate-100 bg-gradient-to-br from-[#f8fbfb] to-white p-4 shadow-[0_2px_14px_rgba(15,23,42,0.05)] transition-shadow duration-300 hover:shadow-[0_6px_22px_rgba(15,23,42,0.08)] sm:p-5">
+                <span className="product-festive-price-label" aria-label="Festive season offer">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5v17M2.6 5.75l14.8 8.5M2.6 14.25l14.8-8.5M4 2.4l12 15.2M16 2.4 4 17.6" /></svg>
+                  Festive season
+                </span>
                 <div className="product-price-summary flex flex-col items-start gap-2">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     {mrp > displayedPrice && (
@@ -3848,7 +3898,7 @@ export const ProductDetail: React.FC = () => {
                     {isRingProduct ? 'Ring Size' : 'Size'}
                     <span className="mx-1 text-slate-300">-</span>
                     <span className="font-semibold text-slate-950">
-                      {selectedSize || `Select for ${selectedColor?.name || product.colors?.[0]?.name || 'this color'}`}
+                      {selectedSize ? (isRingProduct ? formatRingSizeLabel(selectedSize) : selectedSize) : `Select for ${selectedColor?.name || product.colors?.[0]?.name || 'this color'}`}
                     </span>
                   </p>
                   <div className="mt-3 grid grid-cols-3 gap-2 min-[420px]:grid-cols-4 sm:grid-cols-7">
@@ -3865,7 +3915,7 @@ export const ProductDetail: React.FC = () => {
                             handleSelectSize(sizeLabel);
                           }}
                           disabled={outOfStock}
-                          aria-label={`Select ring size ${sizeLabel}`}
+                          aria-label={`Select ${isRingProduct ? `ring size ${formatRingSizeLabel(sizeLabel)}` : `size ${sizeLabel}`}`}
                           className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center text-sm font-semibold leading-tight transition-all duration-300 ease-out ${isSelected ? 'product-detail-action-button' : ''} ${
                             isSelected
                               ? 'scale-[1.03] border-slate-950 bg-slate-950 text-white shadow-[0_4px_12px_rgba(15,23,42,0.18)]'
@@ -3873,6 +3923,7 @@ export const ProductDetail: React.FC = () => {
                           } ${outOfStock ? 'cursor-not-allowed opacity-40' : ''}`}
                         >
                           <span className="block">{sizeLabel}</span>
+                          {isRingProduct && getRingInnerDiameterMm(sizeLabel) && <span className="mt-0.5 block text-[10px] font-medium opacity-75">{getRingInnerDiameterMm(sizeLabel)} mm</span>}
                           {outOfStock && <span className="mt-0.5 block text-[9px] font-semibold normal-case text-red-500 sm:text-[10px]">Out of stock</span>}
                         </button>
                       );
@@ -3888,7 +3939,7 @@ export const ProductDetail: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleAddButtonClick}
-                  className={`product-detail-action-button product-cta-shine flex min-h-[3.25rem] w-full min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-semibold uppercase tracking-[0.04em] shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_10px_24px_rgba(15,23,42,0.22)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,0.28)] active:translate-y-0 active:scale-[0.98] ${
+                  className={`product-holiday-add-cart product-detail-action-button product-cta-shine flex min-h-[3.25rem] w-full min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-semibold uppercase tracking-[0.04em] shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_10px_24px_rgba(15,23,42,0.22)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,0.28)] active:translate-y-0 active:scale-[0.98] ${
                     addedToCart
                       ? 'bg-gradient-to-b from-emerald-600 to-emerald-700 text-white'
                       : 'bg-gradient-to-b from-slate-900 to-slate-950 text-white hover:from-slate-800 hover:to-slate-900'
@@ -3914,7 +3965,7 @@ export const ProductDetail: React.FC = () => {
                       setIsBuyNowPressed(true);
                       handleBuyNowClick();
                     }}
-                    className={`product-buy-now flex min-h-[3.25rem] w-full min-w-0 items-center justify-center rounded-xl border-2 px-4 py-3 text-center text-sm font-semibold uppercase tracking-[0.04em] shadow-[0_1px_0_rgba(255,255,255,0.15)_inset] transition-all duration-300 ease-out active:translate-y-0 active:scale-[0.98] ${
+                    className={`product-holiday-buy-now product-buy-now flex min-h-[3.25rem] w-full min-w-0 items-center justify-center rounded-xl border-2 px-4 py-3 text-center text-sm font-semibold uppercase tracking-[0.04em] shadow-[0_1px_0_rgba(255,255,255,0.15)_inset] transition-all duration-300 ease-out active:translate-y-0 active:scale-[0.98] ${
                       isBuyNowPressed
                         ? 'product-detail-buy-now-active border-[#a9812f] bg-gradient-to-b from-[#c79a3d] to-[#a9812f] text-white shadow-[0_10px_24px_rgba(169,129,47,0.32)]'
                         : 'border-slate-950 bg-white text-slate-950 hover:border-[#a9812f] hover:text-[#8a6a20]'
@@ -3935,7 +3986,15 @@ export const ProductDetail: React.FC = () => {
                 </button>
               )}
 
-              <DeliveryEstimate warranty={getProductWarranty(product)} />
+              <DeliveryEstimate warranty={getWarrantyDisplayText(productFamily)} />
+
+              <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50/70 p-3">
+                <p className="text-xs font-bold text-slate-900">Warranty terms</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{getWarrantyDisplayText(productFamily)}. See eligibility, coverage and claim details in the full policy.</p>
+                <Link to="/info/warranty-policy" className="mt-2 inline-flex min-h-8 items-center text-xs font-bold text-sky-800 underline underline-offset-2 hover:text-slate-950">
+                  Read full warranty terms
+                </Link>
+              </div>
 
               {visibleFlipkartListings.map((listing) => (
                 <a

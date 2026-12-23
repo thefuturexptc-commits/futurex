@@ -7,7 +7,7 @@ import { StatusBadge } from '../common/StatusBadge';
 import { TableSkeleton } from '../common/TableSkeleton';
 import tfxLogo from '../../../assets/images/thefuturex-logo-white.png';
 
-interface Props {
+interface Props { 
   orders: Order[];
   users: User[];
   isLoading: boolean;

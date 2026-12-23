@@ -9,6 +9,7 @@ import { isSameCollection } from '../utils/productCollections';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
 import { getCatalogOffer } from '../utils/catalogPricing.js';
 import { smartRingBanner } from '../utils/collectionBanners';
+import { formatRingSizeLabel } from '../utils/ringSizing';
 import ringProduct from '../assets/images/mainring.webp';
 import ringLowProfile from '../assets/images/ring-low-profile.webp';
 import ringAiWellness from '../assets/images/ring-ai-wellness.webp';
@@ -381,6 +382,7 @@ export const SmartRings: React.FC = () => {
                           {product.name}
                         </h3>
                       </Link>
+                      <p className="mt-1 text-[10px] font-bold text-sky-800">6-month limited warranty</p>
                       {ringColors.length > 0 && (
                         <div className="mt-2 flex flex-wrap items-center gap-2" aria-label={`${product.name} color options`}>
                           {ringColors.map((color) => (
@@ -403,7 +405,7 @@ export const SmartRings: React.FC = () => {
                       )}
                       {ringSizes.length > 0 && (
                         <div className="mt-2">
-                          <label htmlFor={`ring-size-${product.id}`} className="mb-1 block text-[11px] font-bold text-slate-700">Ring size</label>
+                          <label htmlFor={`ring-size-${product.id}`} className="mb-1 block text-[11px] font-bold text-slate-700">Ring size (US · inner diameter)</label>
                           <select
                             id={`ring-size-${product.id}`}
                             value={selectedRingSize}
@@ -421,7 +423,7 @@ export const SmartRings: React.FC = () => {
                             className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                           >
                             <option value="">Select an available size</option>
-                            {ringSizes.map((size) => <option key={size.label} value={size.label}>{size.label}</option>)}
+                            {ringSizes.map((size) => <option key={size.label} value={size.label}>{formatRingSizeLabel(size.label)}</option>)}
                           </select>
                         </div>
                       )}

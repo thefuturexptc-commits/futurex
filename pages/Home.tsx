@@ -1055,7 +1055,7 @@ export const Home: React.FC = () => {
 
       <section id="explore-collection" className="relative z-10 bg-[#fbfbfc] px-0 pb-4 pt-6 sm:pb-12 sm:pt-12">
         <div className="mx-auto w-full max-w-7xl">
-          <RevealOnScroll variant="blur">
+          <RevealOnScroll variant="blur" className="relative z-[2]">
             <h2 className="mx-auto block w-fit rounded-xl border-2 border-slate-950 bg-slate-950 px-5 py-2 text-center font-display text-3xl font-black leading-tight tracking-tight !text-white [-webkit-text-fill-color:#fff] shadow-[0_5px_14px_rgba(15,23,42,0.15)] sm:text-5xl">
               Explore Collection
             </h2>

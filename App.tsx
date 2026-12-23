@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Routes, Route, Navigate, BrowserRouter, useLocation } from 'react-router-dom';
 import { categoryPages, getCatalogCategoryPages } from './utils/categorySeo.js';
 import { getCatalogCategoryRows } from './services/backend';
@@ -11,6 +11,7 @@ import { Header } from './components/Header';
 import { CartDrawer } from './components/CartDrawer';
 import { AuthModalProvider } from './context/AuthModalContext';
 import { SiteFooter } from './components/SiteFooter';
+import { ChristmasSnowfall } from './components/ChristmasSnowfall';
 import { FloatingContactRail } from './components/FloatingContactRail';
 import { LoadingFallback } from './components/LoadingFallback';
 import { CartRecoverySync } from './components/CartReminder';
@@ -84,6 +85,11 @@ const ScrollToTop: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pathname]);
   return null;
+};
+
+const RouteSnowfall: React.FC = () => {
+  const { pathname } = useLocation();
+  return pathname === '/' ? null : <ChristmasSnowfall />;
 };
 
 // ✅ Fires PageView on every route change
@@ -461,6 +467,7 @@ const FloatingAfterHero: React.FC = () => {
 };
 
 const App: React.FC = () => {
+  const siteShellRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     return runAfterPageSettles(preloadVisitorGeo, 2500);
   }, []);
@@ -477,7 +484,8 @@ const App: React.FC = () => {
               <RouteAnalytics />
               <CartRecoverySync />
               <OrderSourceTracker />
-              <div className="flex flex-col min-h-screen text-gray-100 bg-dark-bg transition-colors duration-300 relative overflow-x-hidden">
+              <div ref={siteShellRef} className="flex flex-col min-h-screen text-gray-100 bg-dark-bg transition-colors duration-300 relative overflow-x-hidden">
+                <RouteSnowfall />
                 <Header />
                 <CartDrawer />
                 <main className="site-main-content flex-grow">

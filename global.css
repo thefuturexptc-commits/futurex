@@ -478,6 +478,315 @@ button {
   color: #f8fafc;
 }
 
+.site-footer-dark {
+  position: relative;
+}
+
+.site-footer-dark::before,
+.site-footer-dark::after {
+  position: absolute;
+  z-index: 1;
+  bottom: 10px;
+  width: 42px;
+  height: 38px;
+  opacity: 0.76;
+  pointer-events: none;
+  content: "";
+}
+
+.site-footer-dark::before {
+  right: 18px;
+  border: 1px solid rgba(160, 197, 228, 0.55);
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent 44%, #a9d8f1 45% 54%, transparent 55%),
+    linear-gradient(0deg, transparent 44%, #a9d8f1 45% 54%, transparent 55%),
+    linear-gradient(135deg, transparent 46%, rgba(255,255,255,.24) 47% 50%, transparent 51%),
+    linear-gradient(145deg, #39759a, #143c5e 70%);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.28);
+}
+
+/* Compact transparent Santa art lives inside the existing video-offer card. */
+.video-offer-savings-copy {
+  box-sizing: border-box;
+  padding-right: clamp(76px, 22vw, 96px);
+}
+
+.festive-offer-santa {
+  position: absolute;
+  z-index: 0;
+  top: 34px;
+  right: 2px;
+  width: clamp(70px, 21vw, 88px);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 7px rgba(64, 35, 19, 0.2));
+}
+
+.festive-offer-santa svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.festive-offer-santa-wave {
+  transform-box: fill-box;
+  transform-origin: 18% 88%;
+  animation: offer-santa-wave 1.6s ease-in-out infinite;
+}
+
+.festive-offer-sparkles {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: offer-santa-sparkle 2.8s ease-in-out infinite;
+}
+
+@keyframes offer-santa-wave {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes offer-santa-sparkle {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 379px) {
+  .video-offer-savings-copy { padding-right: 76px; }
+  .festive-offer-santa { width: 68px; right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-offer-santa-wave,
+  .festive-offer-sparkles { animation: none; }
+}
+
+/* Product page accents decorate existing components without changing their layout. */
+.product-festive-gallery {
+  position: relative;
+  isolation: isolate;
+  z-index: 41;
+}
+
+.product-detail-page {
+  position: relative;
+}
+
+.christmas-global-snow {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow: hidden;
+  color: rgba(238, 249, 255, 0.88);
+  pointer-events: none;
+}
+
+.christmas-global-snow-dot {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff 0 16%, rgba(232, 247, 255, 0.86) 40%, rgba(208, 230, 244, 0.48) 72%, transparent 100%);
+  box-shadow: 0 0 6px rgba(196, 229, 249, 0.5);
+  animation: christmas-global-snow-fall linear infinite;
+  will-change: transform;
+}
+
+.christmas-global-snowflake {
+  position: absolute;
+  color: rgba(241, 251, 255, 0.78);
+  filter: drop-shadow(0 0 4px rgba(57, 191, 236, 0.28));
+  animation: christmas-global-snowflake-fall ease-in-out infinite;
+  will-change: transform;
+}
+
+.homepage-santa-flight {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.homepage-santa-flight__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.homepage-santa-flight__geometry {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.homepage-santa-flight__sleigh {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 8px rgba(44, 26, 9, 0.12));
+}
+
+.homepage-santa-flight__sparkle {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3bd 0 14%, #f8c95e 32%, rgba(225, 158, 40, 0.24) 66%, transparent 100%);
+  box-shadow: 0 0 9px rgba(236, 185, 75, 0.7);
+  pointer-events: none;
+}
+
+.homepage-santa-flight__snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.homepage-santa-flight__snow span {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, rgba(255, 255, 255, 0.95), rgba(223, 243, 255, 0.65) 48%, rgba(193, 225, 246, 0.12) 78%);
+  box-shadow: 0 0 6px rgba(188, 226, 248, 0.42);
+  animation: homepage-page-snowfall linear infinite;
+  will-change: transform;
+}
+
+@keyframes homepage-page-snowfall {
+  from { transform: translate3d(0, -8px, 0); }
+  to { transform: translate3d(18px, var(--page-snow-drop), 0); }
+}
+
+.homepage-santa-flight--paused .homepage-santa-flight__snow span {
+  animation-play-state: paused;
+}
+
+@keyframes christmas-global-snow-fall {
+  from { transform: translate3d(0, -12px, 0); }
+  to { transform: translate3d(var(--snow-drift), 105vh, 0); }
+}
+
+@keyframes christmas-global-snowflake-fall {
+  0% { transform: translate3d(0, -32px, 0) rotate(0deg); opacity: 0; }
+  12%, 82% { opacity: 0.82; }
+  100% { transform: translate3d(24px, 110vh, 0) rotate(130deg); opacity: 0; }
+}
+
+.product-festive-gallery-decor {
+  position: absolute;
+  z-index: 5;
+  top: -7px;
+  left: -6px;
+  width: clamp(82px, 12vw, 124px);
+  aspect-ratio: 150 / 160;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 7px rgba(69, 49, 20, 0.18));
+}
+
+.product-festive-gallery-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.product-festive-gallery-sparkles {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: product-festive-twinkle 3.6s ease-in-out infinite;
+}
+
+.product-festive-title-stars {
+  display: inline-block;
+  color: #b89452;
+  font-size: 0.62em;
+  vertical-align: 0.28em;
+  text-shadow: 0 0 9px rgba(212, 170, 89, 0.3);
+}
+
+.product-festive-price-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(184, 148, 82, 0.5);
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: #80601f;
+  background: linear-gradient(105deg, rgba(255, 250, 237, 0.95), rgba(255, 255, 255, 0.96));
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.product-festive-price-label svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: #b89452;
+  stroke-linecap: round;
+  stroke-width: 1.2;
+}
+
+.product-holiday-add-cart {
+  isolation: isolate;
+}
+
+.product-holiday-add-cart::after {
+  z-index: 1;
+  width: 30%;
+  background: linear-gradient(110deg, transparent, rgba(255, 222, 143, 0.46), transparent);
+  animation: product-festive-button-shine 7s ease-in-out infinite;
+}
+
+.product-holiday-buy-now {
+  box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.2), 0 5px 18px rgba(184, 148, 82, 0.12), 0 0 20px rgba(14, 165, 233, 0.08);
+}
+
+.product-holiday-buy-now:hover {
+  box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.38), 0 7px 20px rgba(184, 148, 82, 0.2), 0 0 24px rgba(14, 165, 233, 0.16);
+}
+
+@keyframes product-festive-twinkle {
+  0%, 100% { opacity: 0.66; }
+  50% { opacity: 1; }
+}
+
+@keyframes product-festive-button-shine {
+  0%, 76%, 100% { transform: translateX(-140%) skewX(-12deg); }
+  88% { transform: translateX(320%) skewX(-12deg); }
+}
+
+@media (max-width: 639px) {
+  .product-festive-gallery-decor {
+    top: -5px;
+    left: -4px;
+    width: 82px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-global-snow-dot,
+  .christmas-global-snowflake,
+  .product-festive-gallery-sparkles,
+  .product-holiday-add-cart::after {
+    animation: none;
+  }
+}
+
 .site-navbar,
 .site-navbar > div,
 .site-navbar [class*="bg-white"],
@@ -10699,12 +11008,12 @@ html.dark .site-main-content .blog-post-page [class*="text-white"] {
   color: #334155 !important;
 }
 
-/* The post-video offer dialog uses a dark header in both site themes. */
-.product-detail-page .video-offer-card__header,
-.product-detail-page .video-offer-card__header h2 {
+/* Keep the post-video offer readable after it is portaled outside the page shell. */
+.video-offer-card__header,
+.video-offer-card__header h2 {
   color: #ffffff !important;
 }
 
-.product-detail-page .video-offer-card__header p {
+.video-offer-card__header p {
   color: #f2d29a !important;
 }
