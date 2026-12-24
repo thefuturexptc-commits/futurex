@@ -3324,7 +3324,7 @@ export const ProductDetail: React.FC = () => {
                         <span className="leading-5 text-slate-800">{String(value ?? '')}</span>
                       </div>
                       {isRingProduct && /available.*sizes/i.test(key) && (
-                        <div className="product-ring-sizing-guide col-span-2 border-t border-slate-200 bg-white px-3 py-4 sm:px-4">
+                        <div className="product-ring-sizing-guide col-span-2 border-t border-slate-200 bg-[#35414b] px-3 py-4 text-white sm:px-4">
                           <div
                             className="product-rich-description text-sm leading-6 text-slate-700 sm:text-base sm:leading-7"
                             dangerouslySetInnerHTML={{ __html: safeRingMeasuringGuideHtml }}

@@ -306,6 +306,11 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = React.m
                     />
                   ) : (
                   <video
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (window.matchMedia('(max-width: 639px)').matches) openPreview(idx);
+                    }}
+                    onKeyDown={(event) => event.stopPropagation()}
                     src={processedImages[item.src] || item.src}
                       className={`product-gallery-video h-full w-full bg-white object-center ${videoFit === 'cover' ? 'object-cover' : 'object-contain'}`}
                       muted

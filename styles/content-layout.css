@@ -106,3 +106,14 @@
   #root .site-main-content .product-detail-page .product-mobile-details .product-rich-description { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
   #root .site-main-content .product-detail-page .product-mobile-details .product-rich-description :is(h1, h2) { font-size: 1.1rem; line-height: 1.35; }
 }
+
+/* Keep the ring measuring guide readable inside the dark specifications panel. */
+#root .site-main-content .product-detail-page .product-specifications-panel .product-ring-sizing-guide {
+  background: #35414b !important;
+  color: #fff !important;
+}
+#root .site-main-content .product-detail-page .product-specifications-panel .product-ring-sizing-guide .product-rich-description,
+#root .site-main-content .product-detail-page .product-specifications-panel .product-ring-sizing-guide .product-rich-description * {
+  background: transparent !important;
+  color: #fff !important;
+}
