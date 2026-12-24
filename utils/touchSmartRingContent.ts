@@ -35,7 +35,7 @@ const TOUCH_SMART_RING_CONTENT = {
     "Product Name": "TFX Touch Smart Ring",
     "Model Number": "R08",
     "Product Type": "Smart Wearable Ring",
-    "Display": "OLED Touch Display: Experience advanced wearable technology with an interactive OLED touch screen that provides instant access to health and fitness tracking insights, real-time heart rate monitoring and battery status directly on your smart ring. Stay updated without repeatedly checking your smartphone. The bright, high-contrast digital display offers clear visibility, easy touch navigation and convenient access to essential health information, making it ideal for everyday fitness and wellness tracking.",
+    "Display": "Touch Display",
     "Touch Controls": "Single Tap, Double Tap, Long Press",
     "Single Tap Function": "Wake Display",
     "Double Tap Function": "Change Display Screen",

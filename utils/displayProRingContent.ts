@@ -64,7 +64,7 @@ const DISPLAY_PRO_RING_CONTENT = {
     "Battery": "15 mAh rechargeable lithium-polymer battery; approximately 4-5 days, depending on settings and usage",
     "Battery life": "Approximately 4–5 Days",
     "Compatibility": "Android & iOS",
-    "Display": "OLED Touch Display",
+    "Display": "OLED Touch Display: Experience advanced wearable technology with an interactive OLED touch screen that provides instant access to health and fitness tracking insights, real-time heart rate monitoring and battery status directly on your smart ring. Stay updated without repeatedly checking your smartphone. The bright, high-contrast digital display offers clear visibility, easy touch navigation and convenient access to essential health information, making it ideal for everyday fitness and wellness tracking.",
     "App Name": "Qring",
     "Charging": "Magnetic charging through the supplied dock and cable; compatibility with standard Qi wireless charging pads has not been established.",
     "Waterproof": "IP68 Listed; 1 ATM and 5 ATM Also Appear in Listing – Verification Required",
