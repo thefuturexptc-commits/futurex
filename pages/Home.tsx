@@ -333,6 +333,16 @@ const HOME_BANNER_SLIDES: Array<{
     duration: 14000,
   },
   {
+    title: 'Christmas Offers',
+    href: '/smart-rings',
+    image: '/images/tfx-christmas-home-banner.webp',
+    alt: 'TheFutureX Christmas banner featuring smart rings, a hair dryer and smart bands',
+    imageWidth: 2400,
+    imageHeight: 1200,
+    aspectRatio: '2 / 1',
+    duration: 9000,
+  },
+  {
     title: 'Bladeless Fans',
     href: '/bladeless-fan',
     mediaHref: bladelessFanBanner.featuredHref,
