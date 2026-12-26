@@ -2,6 +2,7 @@ import type { BlogPost } from '../types';
 import { tfx5BlogPosts } from './tfx5BlogPosts.js';
 import { aeoGeoBlogPosts } from './aeoGEOBlogPosts.js';
 import { bladelessFanBlogPosts } from './bladelessFanBlogPosts.js';
+import { touchSmartRingBlogPost } from './touchSmartRingBlogPost.js';
 
 export type PublishedBlogPost = BlogPost & {
   image?: string;
@@ -14,6 +15,7 @@ export const isBlogPostPublic = (post: BlogPost, now = Date.now()) =>
 const publishedAt = '2026-08-17T00:00:00.000Z';
 
 export const publishedBlogPosts: PublishedBlogPost[] = [
+  touchSmartRingBlogPost,
   ...tfx5BlogPosts.map((post) => ({ ...post, status: 'published' as const })),
   ...bladelessFanBlogPosts.map((post) => ({ ...post, status: post.status as BlogPost['status'] })),
   ...aeoGeoBlogPosts.map((post) => ({ ...post, status: post.status as BlogPost['status'] })),

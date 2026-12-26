@@ -76,19 +76,22 @@ const remoteBlogRoutes = remotePublishedBlogPosts.map((post) => ({
 const unlistedJournalPaths = new Set(fanGuideRoutes.filter(({ listedInJournal }) => !listedInJournal).map(({ path }) => path));
 
 const blogPages = Object.fromEntries(
-  [...sitemapRoutes, ...staticPublishedBlogPosts, ...remoteBlogRoutes]
+  [...sitemapRoutes, ...remoteBlogRoutes, ...staticPublishedBlogPosts]
     .filter((route) => route.path === '/blog' || /^\/blogs?\//.test(route.path))
     .map((route) => {
       const cleanRoute = route.path.replace(/^\//, '');
       return [
         cleanRoute,
         {
-          title: route.path === '/blog' ? 'TheFutureX Blog' : route.label,
+          title: route.path === '/blog'
+            ? 'TheFutureX Blog'
+            : route.post?.metaTitle || `${route.label} | TheFutureX Blog`,
           keywords: route.keywords || route.post?.keywords,
           description:
             route.path === '/blog'
               ? 'Explore TheFutureX smart wearable guides, smart band articles, smart ring articles, smart fan guides, heart rate monitoring posts, and sleep tracking resources.'
-              : `Read ${route.label} on TheFutureX for practical smart wearable guidance, buying tips, and connected lifestyle insights.`,
+              : route.post?.metaDescription || `Read ${route.label} on TheFutureX for practical smart wearable guidance, buying tips, and connected lifestyle insights.`,
+          post: route.post,
           ...blogSeoOverrides[cleanRoute],
         },
       ];
@@ -107,6 +110,95 @@ const publicPages = Object.fromEntries(
 const upsertTag = (html, pattern, tag) => {
   if (pattern.test(html)) return html.replace(pattern, tag);
   return html.replace('</head>', `    ${tag}\n  </head>`);
+};
+
+const escapeHtml = (value = '') => String(value)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
+const renderBlogInline = (value = '') => escapeHtml(value)
+  .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  .replace(/\[([^\]]+)\]\(([^\s)]+)\)/g, (_match, label, href) => {
+    if (!/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(href)) return label;
+    const safeHref = escapeHtml(href);
+    return href.startsWith('/') || href.startsWith('#')
+      ? `<a href="${safeHref}">${label}</a>`
+      : `<a href="${safeHref}" rel="noopener noreferrer">${label}</a>`;
+  });
+
+const renderBlogContentHtml = (content = '', imageLink = '') => {
+  const lines = content.split(/\r?\n/);
+  const output = [];
+  for (let index = 0; index < lines.length;) {
+    const line = lines[index].trim();
+    if (!line) { index += 1; continue; }
+    const image = line.match(/^!\[([^\]]*)\]\(([^\s)]+)\)$/);
+    if (image && image[2].startsWith('/')) {
+      const imageHtml = `<img src="${escapeHtml(image[2])}" alt="${escapeHtml(image[1])}" loading="lazy">`;
+      output.push(`<figure>${imageLink ? `<a href="${escapeHtml(imageLink)}" aria-label="Shop the Touch Smart Ring">${imageHtml}</a>` : imageHtml}<figcaption>${escapeHtml(image[1])}</figcaption></figure>`);
+      index += 1;
+      continue;
+    }
+    const heading = line.match(/^(#{2,3})\s+(.+)$/);
+    if (heading) {
+      const level = heading[1].length;
+      output.push(`<h${level}>${renderBlogInline(heading[2])}</h${level}>`);
+      index += 1;
+      continue;
+    }
+    const isList = /^(?:-\s|\d+\.\s)/.test(line);
+    if (isList) {
+      const ordered = /^\d+\.\s/.test(line);
+      const tag = ordered ? 'ol' : 'ul';
+      const marker = ordered ? /^\d+\.\s/ : /^-\s/;
+      const items = [];
+      while (index < lines.length && marker.test(lines[index].trim())) {
+        items.push(`<li>${renderBlogInline(lines[index].trim().replace(marker, ''))}</li>`);
+        index += 1;
+      }
+      output.push(`<${tag}>${items.join('')}</${tag}>`);
+      continue;
+    }
+    if (line.startsWith('|') && /^\|[\s:|\-]+\|$/.test(lines[index + 1]?.trim() || '')) {
+      const cells = (row) => row.trim().slice(1, -1).split('|').map((cell) => cell.trim());
+      const headers = cells(line).map((cell) => `<th scope="col">${renderBlogInline(cell)}</th>`).join('');
+      index += 2;
+      const rows = [];
+      while (index < lines.length && lines[index].trim().startsWith('|')) {
+        rows.push(`<tr>${cells(lines[index++]).map((cell) => `<td>${renderBlogInline(cell)}</td>`).join('')}</tr>`);
+      }
+      output.push(`<div class="blog-static-table"><table><thead><tr>${headers}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`);
+      continue;
+    }
+    const paragraph = [line];
+    index += 1;
+    while (index < lines.length && lines[index].trim() && !/^(#{2,3}\s|[-*]\s|\d+\.\s|\|)/.test(lines[index].trim()) && !/^!\[/.test(lines[index].trim())) {
+      paragraph.push(lines[index++].trim());
+    }
+    output.push(`<p>${renderBlogInline(paragraph.join(' '))}</p>`);
+  }
+  return output.join('\n');
+};
+
+const renderStaticBlogArticle = (post) => {
+  const productHref = post.featuredProduct?.href || '';
+  const heroImage = post.image
+    ? `<figure>${productHref ? `<a href="${escapeHtml(productHref)}" aria-label="Shop the Touch Smart Ring">` : ''}<img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.imageAlt || post.title)}">${productHref ? '</a>' : ''}<figcaption>${escapeHtml(post.imageAlt || post.title)}</figcaption></figure>`
+    : '';
+  return `<noscript>
+  <main class="static-blog-article">
+    <article>
+      <header><p>TheFutureX Journal | Wearable Technology</p><h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(post.excerpt || '')}</p></header>
+      ${heroImage}
+      <div class="static-blog-article__content">${renderBlogContentHtml(post.content, productHref)}</div>
+      ${post.faqs?.length ? `<section><h2>Frequently asked questions</h2>${post.faqs.map((faq) => `<details><summary>${escapeHtml(faq.question)}</summary><p>${renderBlogInline(faq.answer)}</p></details>`).join('')}</section>` : ''}
+      <p><a href="${escapeHtml(post.featuredProduct?.href || '/blog')}">${escapeHtml(post.featuredProduct ? `Explore ${post.featuredProduct.name}` : 'Explore TheFutureX')}</a></p>
+    </article>
+  </main>
+</noscript>`;
 };
 
 const crawlerDisallowRules = [
@@ -247,7 +339,7 @@ const getRouteHtml = (route) => {
 
   const blogPage = blogPages[route];
   if (blogPage) {
-    const title = blogSeoOverrides[route]?.title || (route === 'blog' ? blogPage.title : `${blogPage.title} | TheFutureX Blog`);
+    const title = blogSeoOverrides[route]?.title || blogPage.title;
     const html = injectPageSeo(baseHtml, {
       title,
       description: blogPage.description,
@@ -262,7 +354,9 @@ const getRouteHtml = (route) => {
         author: { '@type': 'Organization', name: 'TheFutureX' },
       }).replace(/</g, '\\u003c')}</script>` : '',
     });
-    return html;
+    return blogPage.post
+      ? html.replace('</body>', `${renderStaticBlogArticle(blogPage.post)}\n  </body>`)
+      : html;
   }
 
   const infoPage = infoPages[route];

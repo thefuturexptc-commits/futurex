@@ -295,8 +295,26 @@
 }
 
 @media (max-width: 650px) {
+  .blog-journal__wrap {
+    padding: 2rem 1rem 3rem;
+  }
+
+  .blog-journal__intro {
+    margin-bottom: 1.5rem;
+  }
+
+  .blog-journal__intro h1 {
+    font-size: clamp(2.2rem, 11vw, 3.4rem);
+    overflow-wrap: anywhere;
+  }
+
+  .blog-journal__intro p {
+    line-height: 1.55;
+  }
+
   .blog-journal__feature {
     min-height: 0;
+    border-radius: 1rem;
   }
 
   .blog-journal__feature img {
@@ -313,5 +331,29 @@
 
   .blog-journal__grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .blog-journal__library-heading {
+    align-items: stretch;
+  }
+
+  .blog-journal__library-heading h2,
+  .blog-journal__search {
+    width: 100%;
+  }
+
+  .blog-journal__card-copy {
+    padding: 1rem;
+  }
+
+  .blog-journal__card h3 {
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .blog-journal__filters button,
+  .blog-journal__more button,
+  .blog-journal__empty button {
+    min-height: 2.75rem;
   }
 }

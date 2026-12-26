@@ -42,7 +42,7 @@ const renderInline = (value: string, key: string) => {
   });
 };
 
-const renderArticleContent = (content: string) => {
+const renderArticleContent = (content: string, productHref?: string) => {
   const lines = content.split('\n');
   const blocks: React.ReactNode[] = [];
   let index = 0;
@@ -61,6 +61,18 @@ const renderArticleContent = (content: string) => {
           {quickAnswer ? <><strong className="font-semibold">Quick answer: </strong>{renderInline(quickAnswer[1], `quick-answer-${index}`)}</> : renderInline(quote, `quote-${index}`)}
         </aside>
       );
+      continue;
+    }
+    const image = line.match(/^!\[([^\]]*)\]\(([^\s)]+)\)$/);
+    if (image && image[2].startsWith('/')) {
+      const imageElement = <img src={image[2]} alt={image[1]} loading="lazy" decoding="async" />;
+      blocks.push(
+        <figure key={`image-${index}`} className="blog-article-image">
+          {productHref ? <Link to={productHref} aria-label={`Shop the Touch Smart Ring: ${image[1]}`} className="blog-article-image-link">{imageElement}</Link> : imageElement}
+          {image[1] && <figcaption>{image[1]}</figcaption>}
+        </figure>
+      );
+      index += 1;
       continue;
     }
     if (line.startsWith('### ')) {
@@ -162,12 +174,13 @@ export const BlogPostPage: React.FC = () => {
 
   const publishedLabel = formatDate(post.publishedAt || post.updatedAt);
   const readingTime = estimateReadingTime(post.content);
+  const productHref = post.slug === 'thefuturex-touch-smart-ring-features-touch-control' ? '/product/tfx-touch-smart-ring' : undefined;
   const headings = articleHeadings(post.content);
   const hasTopLevelHeadings = headings.some(heading => heading.level === 2);
   const contentsLinks = <ol>{headings.map(heading => <li key={heading.id} className={heading.level === 3 && hasTopLevelHeadings ? 'blog-contents-subsection' : ''}><a href={`#${heading.id}`}>{heading.title}</a></li>)}</ol>;
 
   return (
-    <main className="blog-post-page bg-[#fffdf9]">
+    <main className={`blog-post-page bg-[#fffdf9]${post.slug === 'thefuturex-touch-smart-ring-features-touch-control' ? ' blog-post-page--ring-showcase' : ''}`}>
       {/* ─── Hero ─────────────────────────────────────────────── */}
       <section className="blog-post-header border-b border-[#17130f0f] bg-[#faf7f1]">
         <div className="mx-auto max-w-3xl px-5 pb-10 pt-28 sm:pt-32">
@@ -205,13 +218,13 @@ export const BlogPostPage: React.FC = () => {
       {post.image && (
         <div className="mx-auto -mt-1 max-w-5xl px-5">
           <div className="blog-post-cover overflow-hidden rounded-2xl border border-[#17130f0f] shadow-[0_30px_60px_rgba(23,19,15,0.12)]">
-            <img
-              src={post.image}
-              alt={post.imageAlt || post.title}
-              loading="eager"
-              decoding="async"
-              className="h-auto w-full object-cover"
-            />
+            {productHref ? (
+              <Link to={productHref} aria-label="Shop the TheFutureX Touch Smart Ring" className="block">
+                <img src={post.image} alt={post.imageAlt || post.title} loading="eager" decoding="async" className="h-auto w-full object-cover" />
+              </Link>
+            ) : (
+              <img src={post.image} alt={post.imageAlt || post.title} loading="eager" decoding="async" className="h-auto w-full object-cover" />
+            )}
           </div>
         </div>
       )}
@@ -224,14 +237,16 @@ export const BlogPostPage: React.FC = () => {
         </aside>}
       <article className="blog-reading-article mx-auto max-w-3xl px-5 py-14 sm:py-16">
         <div className="blog-article-copy text-[17px] leading-[1.9] text-[#2b241c]">
-          {renderArticleContent(post.content)}
+          {renderArticleContent(post.content, productHref)}
         </div>
 
         {post.featuredProduct && (
           <section className="blog-featured-product mt-14 overflow-hidden rounded-2xl border border-[#17130f14] bg-[#faf7f1]">
             <div className="grid items-center sm:grid-cols-[180px_1fr]">
               <div className="flex min-h-48 items-center justify-center bg-white p-6">
-                <img src={post.featuredProduct.image} alt={post.featuredProduct.name} className="max-h-40 w-full object-contain" />
+                <Link to={post.featuredProduct.href} aria-label={`View ${post.featuredProduct.name}`} className="block w-full">
+                  <img src={post.featuredProduct.image} alt={post.featuredProduct.name} className="max-h-40 w-full object-contain" />
+                </Link>
               </div>
               <div className="p-7 sm:p-8">
                 <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#ad8a4c]">Featured product</p>

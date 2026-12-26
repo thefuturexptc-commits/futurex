@@ -6364,7 +6364,11 @@ const BlogLandingPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     getBlogPosts().then((entries) => {
-      if (active) setPosts(entries);
+      if (active) {
+        const mergedPosts = new Map(publishedBlogPosts.map((post) => [post.slug, post]));
+        entries.forEach((post) => mergedPosts.set(post.slug, post));
+        setPosts([...mergedPosts.values()]);
+      }
     }).catch(() => {});
     return () => { active = false; };
   }, []);
