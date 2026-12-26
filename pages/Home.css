@@ -74,8 +74,8 @@
 
         /* Pulsing badge glow for New/Best Seller/Price Drop pills */
         @keyframes tfx-badge-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(223,11,22,0.45); }
-          50% { box-shadow: 0 0 0 6px rgba(223,11,22,0); }
+          0%, 100% { box-shadow: 0 0 0 0 rgba(20,83,45,0.45); }
+          50% { box-shadow: 0 0 0 6px rgba(20,83,45,0); }
         }
         .tfx-badge-pulse {
           animation: tfx-badge-pulse 2.2s ease-out infinite;

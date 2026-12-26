@@ -1169,7 +1169,7 @@ export const Home: React.FC = () => {
 
                 // Give the strongest promotion priority over launch and featured tags.
                 const topLeftTag = showMegaPriceDrop
-                  ? { label: 'MEGA PRICE DROP', className: 'tfx-badge-pulse bg-[#540000] shadow-[0_4px_14px_rgba(84,0,0,0.3)]' }
+                  ? { label: 'MEGA PRICE DROP', className: 'tfx-badge-pulse bg-[#14532d] shadow-[0_4px_14px_rgba(20,83,45,0.3)]' }
                   : hasDiscount && discountLabel
                     ? { label: `Extra ${discountLabel} Off`, className: 'bg-emerald-600' }
                     : product.isNewArrival
@@ -1183,7 +1183,7 @@ export const Home: React.FC = () => {
                     <article className="home-catalog-card group relative flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-slate-200/80 bg-white p-2.5 shadow-[0_10px_26px_rgba(15,63,70,0.07)] transition duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_20px_44px_rgba(15,63,70,0.13)]">
                       <div className="home-catalog-media relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 via-white to-[#f1f5f7]">
                         {topLeftTag && (
-                          <span className={`home-catalog-badge absolute left-3 top-3 z-10 inline-flex items-center rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-white ${topLeftTag.className}`}>
+                          <span className={`home-catalog-badge absolute left-3 top-3 z-10 inline-flex items-center rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] !text-white ${topLeftTag.className}`}>
                             {topLeftTag.label}
                           </span>
                         )}

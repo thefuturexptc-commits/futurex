@@ -3427,10 +3427,11 @@ export const ProductDetail: React.FC = () => {
         }
         .product-offer-badge--mega {
           animation: productMegaPriceDropPulse 1.6s ease-in-out infinite;
+          color: #fff;
         }
         @keyframes productMegaPriceDropPulse {
-          0%, 100% { box-shadow: 0 4px 14px rgba(220,38,38,0.2), 0 0 0 0 rgba(220,38,38,0.18); }
-          50% { box-shadow: 0 6px 22px rgba(220,38,38,0.34), 0 0 0 5px rgba(220,38,38,0.08); }
+          0%, 100% { box-shadow: 0 4px 14px rgba(20,83,45,0.2), 0 0 0 0 rgba(20,83,45,0.18); }
+          50% { box-shadow: 0 6px 22px rgba(20,83,45,0.34), 0 0 0 5px rgba(20,83,45,0.08); }
         }
         .product-banner-media {
           transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
@@ -3733,7 +3734,7 @@ export const ProductDetail: React.FC = () => {
               )}
             </div>
             {(isFeaturedBandProduct || isMegaPriceDropBand) && (
-              <div className={`product-offer-badge ${isMegaPriceDropBand ? 'product-offer-badge--mega border-[#540000] bg-[#540000] text-white shadow-[0_8px_18px_rgba(84,0,0,0.22)]' : 'border-[#a9812f]/30 bg-[#fbf6ea] text-[#8a6a20] shadow-[0_1px_6px_rgba(169,129,47,0.18)]'} ${isTfxV5Band ? 'mt-2 px-3 py-1 text-[9px] tracking-[0.16em]' : 'mt-4 px-3.5 py-1.5 text-[10px] tracking-[0.2em]'} inline-flex w-fit items-center gap-1.5 rounded-full border font-extrabold uppercase sm:px-4 sm:py-2 sm:text-xs`}>
+              <div className={`product-offer-badge ${isMegaPriceDropBand ? 'product-offer-badge--mega border-[#14532d] bg-[#14532d] !text-white shadow-[0_8px_18px_rgba(20,83,45,0.22)]' : 'border-[#a9812f]/30 bg-[#fbf6ea] text-[#8a6a20] shadow-[0_1px_6px_rgba(169,129,47,0.18)]'} ${isTfxV5Band ? 'mt-2 px-3 py-1 text-[9px] tracking-[0.16em]' : 'mt-4 px-3.5 py-1.5 text-[10px] tracking-[0.2em]'} inline-flex w-fit items-center gap-1.5 rounded-full border font-extrabold uppercase sm:px-4 sm:py-2 sm:text-xs`}>
                 {isMegaPriceDropBand ? <span aria-hidden="true">⚡</span> : <span className="h-1 w-1 rounded-full bg-[#a9812f]" />}
                 {isMegaPriceDropBand ? 'Mega Price Drop' : 'Limited Time Offer'}
               </div>
