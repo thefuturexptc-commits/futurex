@@ -416,9 +416,9 @@ const HomeBanner: React.FC = () => {
     >
       <div
         ref={stageRef}
-        style={slide.image ? { aspectRatio: slide.aspectRatio ?? '1983 / 793' } : undefined}
+        style={slide.image && !slide.mobileVideo ? { aspectRatio: slide.aspectRatio ?? '1983 / 793' } : undefined}
         className={`relative grid w-full touch-pan-y overflow-hidden sm:aspect-[1983/793] ${
-          slide.image ? 'aspect-[1983/793] min-h-0' : 'min-h-[calc(100svh-var(--tfx-sticky-header-height,70px))] sm:min-h-[370px]'
+          slide.mobileVideo ? 'aspect-[4/3] min-h-0' : slide.image ? 'aspect-[1983/793] min-h-0' : 'min-h-[calc(100svh-var(--tfx-sticky-header-height,70px))] sm:min-h-[370px]'
         }`}
         onTouchStart={(event) => {
           suppressClick.current = false;

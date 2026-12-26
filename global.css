@@ -7440,7 +7440,7 @@ html.dark .site-navbar > .tfx-current-offer-bar-static {
 .home-video-layout.home-hero-slider {
   aspect-ratio: auto !important;
   max-width: none !important;
-  min-height: calc(100svh - var(--tfx-sticky-header-height, 128px)) !important;
+  min-height: calc(100svh - var(--tfx-sticky-header-height, 128px) + 32px) !important;
   width: 100% !important;
 }
 
@@ -7516,6 +7516,10 @@ html.dark .site-navbar > .tfx-current-offer-bar-static {
   :root {
     --tfx-offer-strip-height: 30px;
     --tfx-sticky-header-height: 96px;
+  }
+
+  .home-video-layout.home-hero-slider {
+    min-height: calc(100svh - var(--tfx-sticky-header-height, 96px) + 96px) !important;
   }
 
   .category-template-hero:not(:has(.category-template-video-frame)) {
