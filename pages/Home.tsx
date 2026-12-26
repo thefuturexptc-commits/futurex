@@ -800,7 +800,7 @@ export const Home: React.FC = () => {
 
   const handleHomeBuyNow = (product: Product) => {
     addToCart(product, 1, { openCart: false });
-    navigate(user ? '/checkout' : '/login?redirect=%2Fcheckout');
+    navigate('/checkout');
   };
 
   const handleAvailHomeOffer = async () => {

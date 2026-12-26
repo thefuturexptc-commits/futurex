@@ -215,10 +215,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
 
   const handleBuyNow = () => {
     addToCart(product, 1, { openCart: false });
-    if (!user) {
-      openLogin('/checkout');
-      return;
-    }
     navigate('/checkout');
   };
 
@@ -342,7 +338,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
         )}
         <Link to={`/product/${getProductSlug(product)}`}>
           <h3
-            className={`${compact ? 'text-[13px] sm:text-sm' : 'text-sm sm:text-base'} ${/\bfans?\b/i.test(`${product.category} ${product.name}`) ? 'whitespace-normal break-words' : 'truncate'} font-semibold ${cardTextClass} leading-tight transition-colors [font-family:Arial,Helvetica,sans-serif] ${hoverTextClass}`}
+            className={`${compact ? 'line-clamp-2 min-h-9 whitespace-normal break-words text-[13px] sm:text-sm' : `text-sm sm:text-base ${/\bfans?\b/i.test(`${product.category} ${product.name}`) ? 'whitespace-normal break-words' : 'truncate'}`} font-semibold ${cardTextClass} leading-tight transition-colors [font-family:Arial,Helvetica,sans-serif] ${hoverTextClass}`}
           >
             {product.name}
           </h3>

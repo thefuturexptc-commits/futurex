@@ -1,7 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { Button } from './ui/Button';
 import { useNavigate } from 'react-router-dom';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
@@ -9,7 +8,6 @@ import './CartDrawer.css';
 
 export const CartDrawer: React.FC = () => {
   const { isCartOpen, closeCart, items, removeFromCart, updateQuantity, totalItems, totalPrice, productOfferDiscount, discountedTotal } = useCart();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const nineMonthEstimate = formatInrAmount(discountedTotal / 9);
   const sixMonthEstimate = formatInrAmount(discountedTotal / 6);
@@ -21,10 +19,6 @@ export const CartDrawer: React.FC = () => {
       window.sessionStorage.removeItem('tfx_preferred_payment');
     }
     closeCart();
-    if (!user) {
-      navigate('/login?redirect=%2Fcheckout');
-      return;
-    }
     navigate('/checkout');
   };
 

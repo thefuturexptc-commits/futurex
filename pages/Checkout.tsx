@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { CheckoutFlowState, CheckoutShippingDetails } from '../types';
 import { Button } from '../components/ui/Button';
 import { CheckoutStepper } from '../components/CheckoutStepper';
@@ -29,7 +28,6 @@ const FieldIcon: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 export const Checkout: React.FC = () => {
   const { items, totalPrice, productOfferDiscount, discountedTotal } = useCart();
-  const { user, isAuthReady } = useAuth();
   const navigate = useNavigate();
   const [shippingDetails, setShippingDetails] = useState<CheckoutShippingDetails>(emptyShipping);
   const [error, setError] = useState('');
@@ -43,7 +41,7 @@ export const Checkout: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!isAuthReady || items.length === 0) return;
+    if (items.length === 0) return;
     const firedKey = window.sessionStorage.getItem('tfx_begin_checkout_key');
     if (firedKey === checkoutEventKey) return;
     window.sessionStorage.setItem('tfx_begin_checkout_key', checkoutEventKey);
@@ -54,12 +52,7 @@ export const Checkout: React.FC = () => {
         items: cartItemsToAnalyticsItems(items),
       },
     });
-  }, [checkoutEventKey, items, discountedTotal, isAuthReady]);
-
-  useEffect(() => {
-    if (!isAuthReady || user || items.length === 0) return;
-    navigate('/login?redirect=%2Fcheckout', { replace: true });
-  }, [isAuthReady, items.length, navigate, user]);
+  }, [checkoutEventKey, items, discountedTotal]);
 
   const normalizeIndianMobile = (input: string) => {
     const digits = input.replace(/\D/g, '');
@@ -221,20 +214,6 @@ export const Checkout: React.FC = () => {
           <p className="luxe-muted mt-3 text-sm">Add a product before continuing to checkout.</p>
           <Link to="/shop/all" className="mt-6 inline-flex">
             <Button type="button">Start Shopping</Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthReady || !user) {
-    return (
-      <div className="checkout-page checkout-luxury min-h-screen px-4 py-16 text-center">
-        <div className="luxe-panel luxe-anim mx-auto max-w-md rounded-2xl p-8">
-          <h1 className="text-2xl font-bold">Login required</h1>
-          <p className="luxe-muted mt-3 text-sm">Please login to continue your Buy Now checkout.</p>
-          <Link to="/login?redirect=%2Fcheckout" className="mt-6 inline-flex">
-            <Button type="button">Login to checkout</Button>
           </Link>
         </div>
       </div>

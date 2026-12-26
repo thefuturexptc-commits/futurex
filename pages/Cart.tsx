@@ -1,21 +1,15 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { CartReminder } from '../components/CartReminder';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
 
 export const Cart: React.FC = () => {
   const { items, removeFromCart, updateQuantity, totalPrice, productOfferDiscount, discountedTotal } = useCart();
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   const handleCheckout = () => {
-    if (!user) {
-      navigate('/login?redirect=%2Fcheckout');
-      return;
-    }
     navigate('/checkout');
   };
 

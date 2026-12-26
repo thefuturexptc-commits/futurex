@@ -38,7 +38,7 @@ export const AccountLayout = ({
         <section className="account-content" aria-labelledby="account-title">
           <div className="account-heading">
             <h1 id="account-title">{isSignup ? 'Create an account' : 'Welcome back'}</h1>
-            <p>{isSignup ? 'Sign up to track your orders and make checkout easier.' : 'Sign in to view your orders and continue checkout.'}</p>
+            <p>{isSignup ? 'Sign up to track your orders and make checkout easier.' : 'Sign in to view your orders and manage your account.'}</p>
           </div>
 
           {error && <p className="account-feedback account-error" role="alert">{error}</p>}

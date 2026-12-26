@@ -6,7 +6,6 @@ import { ProductCard } from './ProductCard';
 import { ProductComparisonSection } from './ProductComparisonSection';
 import { isSameCollection } from '../utils/productCollections';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
 import { getCatalogOffer } from '../utils/catalogPricing.js';
 import { getProductFallbackImage } from '../utils/productImages';
@@ -79,7 +78,6 @@ const CategoryTemplateComponent: React.FC<CategoryTemplateProps> = ({
   const catalogScrollerRef = useRef<HTMLDivElement | null>(null);
   const groupedScrollerRefs = useRef<Array<HTMLDivElement | null>>([]);
   const { addToCart } = useCart();
-  const { user } = useAuth();
   const navigate = useNavigate();
   useCollectionBannerAnchor(!loading);
 
@@ -182,7 +180,7 @@ const CategoryTemplateComponent: React.FC<CategoryTemplateProps> = ({
   const handleBuyNow = (product: Product) => {
     if (getProductStock(product) <= 0) return;
     addToCart(product, 1, { openCart: false });
-    navigate(user ? '/checkout' : '/login?redirect=%2Fcheckout');
+    navigate('/checkout');
   };
 
   const scrollCatalogBy = (direction: -1 | 1) => {

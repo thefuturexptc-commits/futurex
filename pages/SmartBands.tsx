@@ -5,7 +5,6 @@ import { Product } from '../types';
 import { getProductSlug, getProducts } from '../services/backend';
 import { isSameCollection } from '../utils/productCollections';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
 import { getCatalogOffer } from '../utils/catalogPricing.js';
 import { isMegaPriceDropProduct } from '../utils/catalogPricing.js';
@@ -58,7 +57,6 @@ export const SmartBands: React.FC = () => {
   const [loadError, setLoadError] = useState('');
   const catalogScrollerRef = useRef<HTMLDivElement | null>(null);
   const { addToCart } = useCart();
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   const loadProducts = useCallback(() => {
@@ -97,7 +95,7 @@ export const SmartBands: React.FC = () => {
 
   const handleBuyNow = (product: Product) => {
     addToCart(product, 1, { openCart: false });
-    navigate(user ? '/checkout' : '/login?redirect=%2Fcheckout');
+    navigate('/checkout');
   };
 
   const scrollCatalogBy = (direction: -1 | 1) => {

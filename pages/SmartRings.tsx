@@ -2,7 +2,6 @@ import { ringFaqs } from '../utils/categoryFaqs.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { Product } from '../types';
 import { getProductReviews, getProductSlug, getProducts } from '../services/backend';
 import { isSameCollection } from '../utils/productCollections';
@@ -88,7 +87,6 @@ export const SmartRings: React.FC = () => {
   const catalogScrollerRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const { addToCart } = useCart();
-  const { user } = useAuth();
 
   const loadProducts = useCallback(() => {
     let cancelled = false;
@@ -180,7 +178,7 @@ export const SmartRings: React.FC = () => {
     }
     const color = product.colors?.find((item) => item.name === selectedColorName);
     addToCart({ ...product, selectedColorName, selectedColorHex: color?.hex, selectedSize }, 1, { openCart: false });
-    navigate(user ? '/checkout' : '/login?redirect=%2Fcheckout');
+    navigate('/checkout');
   };
 
   const scrollCatalogBy = (direction: -1 | 1) => {

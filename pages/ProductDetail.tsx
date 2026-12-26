@@ -1622,6 +1622,7 @@ export const ProductDetail: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const relatedProductsScrollerRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null);
   const [selectedSize, setSelectedSize] = useState('');
@@ -1763,15 +1764,62 @@ export const ProductDetail: React.FC = () => {
   }, [product]);
 
   useEffect(() => {
+    const scroller = relatedProductsScrollerRef.current;
+    if (!scroller || relatedProducts.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const timer = window.setInterval(() => {
+      if (document.hidden || scroller.matches(':hover') || scroller.contains(document.activeElement)) return;
+      const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+      if (maxScroll <= 4) return;
+
+      if (scroller.scrollLeft >= maxScroll - 12) {
+        scroller.scrollTo({ left: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const firstCard = scroller.firstElementChild as HTMLElement | null;
+      const gap = Number.parseFloat(getComputedStyle(scroller).columnGap || '0') || 0;
+      scroller.scrollBy({ left: (firstCard?.offsetWidth || 220) + gap, behavior: 'smooth' });
+    }, 3200);
+
+    return () => window.clearInterval(timer);
+  }, [relatedProducts.length]);
+
+  useEffect(() => {
     if (!product) return;
 
     let cancelled = false;
     getProducts()
       .then((products) => {
         if (cancelled) return;
-        const sameCategory = products.filter((item) => item.id !== product.id && item.category === product.category);
-        const fallback = products.filter((item) => item.id !== product.id && item.category !== product.category);
-        setRelatedProducts([...sameCategory, ...fallback].slice(0, 6));
+        const candidates = products.filter((item) => item.id !== product.id);
+        const selected: Product[] = [];
+        const takeFamily = (family: ReturnType<typeof getProductFamily>, limit: number) => {
+          candidates
+            .filter((item) => getProductFamily(item) === family && !selected.some((chosen) => chosen.id === item.id))
+            .slice(0, limit)
+            .forEach((item) => selected.push(item));
+        };
+
+        const family = getProductFamily(product);
+        if (family === 'band') {
+          takeFamily('band', 2);
+          takeFamily('ring', 2);
+          takeFamily('fan', 2);
+        } else if (family === 'ring') {
+          takeFamily('ring', 3);
+          takeFamily('band', 2);
+          takeFamily('fan', 1);
+        } else if (family === 'fan') {
+          takeFamily('fan', 2);
+          takeFamily('band', 2);
+          takeFamily('ring', 2);
+        } else {
+          candidates.filter((item) => item.category === product.category).slice(0, 4).forEach((item) => selected.push(item));
+        }
+
+        candidates.filter((item) => !selected.some((chosen) => chosen.id === item.id)).slice(0, 6 - selected.length).forEach((item) => selected.push(item));
+        setRelatedProducts(selected.slice(0, 6));
       })
       .catch(() => {
         if (!cancelled) setRelatedProducts([]);
@@ -2239,12 +2287,8 @@ export const ProductDetail: React.FC = () => {
       window.sessionStorage.removeItem('tfx_preferred_payment');
     }
     handleAddToCart({ openCart: false, showFeedback: false });
-    if (!user) {
-      navigate('/login?redirect=%2Fcheckout');
-      return;
-    }
     navigate('/checkout');
-  }, [canAdd, handleAddToCart, handleOpenNotify, navigate, requiresRingSize, selectedSize, user, scrollToRequiredSize]);
+  }, [canAdd, handleAddToCart, handleOpenNotify, navigate, requiresRingSize, selectedSize, scrollToRequiredSize]);
 
   useEffect(() => {
     if (!selectedSize || !pendingSizeAction) return;
@@ -3161,6 +3205,7 @@ export const ProductDetail: React.FC = () => {
     window.setTimeout(() => {
       const element = document.getElementById(key);
       if (!element) return;
+      if (element instanceof HTMLDetailsElement) element.open = true;
       const headerHeight = Number.parseInt(
         getComputedStyle(document.documentElement).getPropertyValue('--tfx-sticky-header-height'),
         10
@@ -3169,6 +3214,13 @@ export const ProductDetail: React.FC = () => {
       const top = element.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo({ top, behavior: 'smooth' });
     }, 0);
+  };
+  const scrollRelatedProducts = (direction: -1 | 1) => {
+    const scroller = relatedProductsScrollerRef.current;
+    if (!scroller) return;
+    const firstCard = scroller.firstElementChild as HTMLElement | null;
+    const gap = Number.parseFloat(getComputedStyle(scroller).columnGap || '0') || 0;
+    scroller.scrollBy({ left: direction * ((firstCard?.offsetWidth || 220) + gap), behavior: 'smooth' });
   };
   const selectMobileDetailTab = (key: ProductDetailTabKey) => {
     if (detailTabsFixed && key !== activeMobileDetailTab) {
@@ -4227,18 +4279,16 @@ export const ProductDetail: React.FC = () => {
         )}
       </section>
 
-      <section id="features" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-5 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-8">
+      <details id="features" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-5 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-8">
+        <summary className="mx-auto flex max-w-6xl cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:px-5 sm:text-xl">
+          <span>Key features</span><svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 text-[#8a6a20]"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </summary>
         <div className="mx-auto max-w-6xl">
-          <div className="mb-5">
-            <h2 className="store-section-heading">Key features</h2>
-            <p className="store-section-description">The product highlights at a glance.</p>
-          </div>
-
           {detailedProductFeatureHighlights || (featureList.length > 0 && (
             <ProductFeatureList features={featureList} />
           ))}
         </div>
-      </section>
+      </details>
 
       {isQ8ProProduct ? (
         <section
@@ -4340,25 +4390,33 @@ export const ProductDetail: React.FC = () => {
         </>
       )}
 
-      {!isWallMount4319bListing && <section
+      {!isWallMount4319bListing && <details
         id="description"
         className={`product-scroll-section scroll-mt-32 bg-white px-4 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 ${isFanMarketplacePage ? 'pt-0 pb-8 sm:pt-0 lg:pb-12' : 'py-5 sm:py-10 lg:py-14'} ${isQ8ProProduct && activeMobileDetailTab === 'description' ? '' : 'hidden'}`}
       >
+        <summary className="mx-auto flex w-full cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:text-xl">
+          <span>Product description</span><svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 text-[#8a6a20]"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </summary>
         <div className={`mx-auto ${isQ8ProProduct || showProductOverview ? 'max-w-7xl' : 'max-w-5xl'}`}>
           {arrangedProductInformation}
         </div>
-      </section>}
+      </details>}
 
-      <section id="specs" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-10 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-14">
+      <details id="specs" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-10 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-14">
+        <summary className="mx-auto flex max-w-6xl cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:px-5 sm:text-xl">
+          <span>Specifications</span><svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 text-[#8a6a20]"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </summary>
         <div className="mx-auto max-w-6xl">
           <ProductSpecifications groups={specGroups} formatLabel={formatSpecLabel} renderIcon={title => <SpecGroupIcon title={title} />} />
         </div>
-      </section>
+      </details>
 
       <div className="product-review-faq-stack">
-      <section id="faq" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-10 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-14">
+      <details id="faq" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-10 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-14">
+        <summary className="mx-auto flex max-w-5xl cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:px-5 sm:text-xl">
+          <span>Frequently asked questions</span><svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 text-[#8a6a20]"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </summary>
         <div className="mx-auto max-w-5xl">
-          <h2 className="store-section-heading">Frequently asked questions</h2>
           <div className="store-product-faq mt-6 space-y-3">
             {productFaqs.map((item) => (
               <details key={item.q} className="rounded-[1rem] border border-slate-200 bg-[#f8fbfb] p-4 sm:p-5">
@@ -4368,7 +4426,33 @@ export const ProductDetail: React.FC = () => {
             ))}
           </div>
         </div>
-      </section>
+      </details>
+
+      {relatedProducts.length > 0 && (
+        <section className="bg-white px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+          <div className="mx-auto max-w-7xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a6a20]">More to explore</p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-black text-slate-950 sm:text-3xl">You can also try</h2>
+              <div className="flex shrink-0 gap-2">
+                <button type="button" onClick={() => scrollRelatedProducts(-1)} aria-label="Scroll recommendations left" className="grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-900 shadow-sm transition hover:border-slate-950 hover:bg-slate-50">
+                  <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5"><path d="m12.5 4.5-5.5 5.5 5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </button>
+                <button type="button" onClick={() => scrollRelatedProducts(1)} aria-label="Scroll recommendations right" className="grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-900 shadow-sm transition hover:border-slate-950 hover:bg-slate-50">
+                  <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </button>
+              </div>
+            </div>
+            <div ref={relatedProductsScrollerRef} aria-label="Recommended products" className="mt-5 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto pb-3 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-5 [&::-webkit-scrollbar]:hidden">
+              {relatedProducts.slice(0, 6).map((relatedProduct) => (
+                <div key={relatedProduct.id} className="h-[410px] w-[min(72vw,220px)] shrink-0 snap-start sm:h-[450px] sm:w-[220px]">
+                  <ProductCard product={relatedProduct} compact />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section id="reviews" className="product-scroll-section scroll-mt-32 bg-[#f8fbfb] px-4 py-10 sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-14">
         <div className="mx-auto max-w-5xl">

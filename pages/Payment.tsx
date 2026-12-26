@@ -5,9 +5,8 @@ import { useCart } from '../context/CartContext';
 import { Button } from '../components/ui/Button';
 import { CheckoutStepper } from '../components/CheckoutStepper';
 import { Address, CheckoutFlowState } from '../types';
-import { createOrder, updateUserAddresses } from '../services/backend';
+import { createOrder, updateUserAddresses, upsertCheckoutPhoneUserProfile } from '../services/backend';
 import { cartItemsToAnalyticsItems, pushDataLayerEvent } from '../services/analytics';
-import { auth } from '../services/firebaseConfig';
 import { formatInrAmount, getAutomaticOfferItemPricing, getPrepaidDiscountForItems } from '../utils/coupons';
 
 const LAST_ORDER_SUCCESS_KEY = 'last_order_success';
@@ -154,13 +153,6 @@ export const Payment: React.FC = () => {
 
   const finalizeSuccessfulOrder = async (paymentStatus: 'Pending' | 'Paid') => {
     if (orderSubmitting) return;
-    const hasLocalLoggedUser = Boolean(user && String(user.id || '').trim());
-    const hasRealFirebaseSession = Boolean(auth.currentUser && !auth.currentUser.isAnonymous);
-    if (hasLocalLoggedUser && !hasRealFirebaseSession) {
-      setError('Your login session expired. Please login again before placing order.');
-      navigate('/login?redirect=%2Fpayment', { replace: true });
-      return;
-    }
     setOrderSubmitting(true);
     const verifiedFlow: CheckoutFlowState = {
       ...(flowState as CheckoutFlowState),
@@ -168,8 +160,11 @@ export const Payment: React.FC = () => {
     };
     window.sessionStorage.setItem('checkout_flow_state', JSON.stringify(verifiedFlow));
 
+    const accountUser = await upsertCheckoutPhoneUserProfile(verifiedFlow.shippingDetails);
+    updateUser(accountUser);
+
     const order = await createOrder(
-      user?.id,
+      accountUser.id,
       items,
       payableTotal,
       addressForOrder,
@@ -181,8 +176,8 @@ export const Payment: React.FC = () => {
         originalSubtotal: totalPrice,
         shippingDetails: flowState.shippingDetails,
         orderSource: getOrderSourceFromSession(),
-        customerName: user?.name || flowState.shippingDetails.name,
-        customerEmail: user?.email || '',
+        customerName: accountUser.name || flowState.shippingDetails.name,
+        customerEmail: accountUser.email || '',
         customerPhone: flowState.shippingDetails.phoneNumber,
       }
     );
