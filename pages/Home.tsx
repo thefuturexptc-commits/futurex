@@ -323,6 +323,7 @@ const HOME_BANNER_SLIDES: Array<{
   {
     title: 'Smart Bands',
     href: '/smart-bands',
+    mediaHref: '/product/tfx-smart-band',
     image: '/images/tfx5-smart-band-home-banner.webp',
     mobileVideo: '/videos/smart-band-mobile.mp4',
     desktopVideo: '/videos/smart-band-desktop.mp4',
