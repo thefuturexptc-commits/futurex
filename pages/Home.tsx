@@ -1076,12 +1076,9 @@ export const Home: React.FC = () => {
           <div className="mt-6 grid w-full grid-cols-1 overflow-hidden bg-white sm:mt-8">
             {HOME_COLLECTION_CARDS.map((card, index) => (
               <RevealOnScroll key={card.title} delayMs={index * 90} variant="up" className="w-full min-w-0 border-b border-slate-200 last:border-b-0">
-                <Link
-                  to={card.href}
-                  className="collection-card group flex w-full flex-col items-center overflow-hidden bg-white text-center transition-colors duration-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"
-                >
+                <div className="collection-card group flex w-full flex-col items-center overflow-hidden bg-white text-center transition-colors duration-300 hover:bg-slate-50">
                   <h3 className="flex min-h-14 w-full items-center justify-center px-3 py-3 text-base font-extrabold tracking-wide text-slate-950 sm:min-h-16 sm:text-xl lg:text-2xl">
-                    {card.title}
+                    <Link to={card.href} className="rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500">{card.title}</Link>
                   </h3>
                   <div className="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden bg-white">
                     <img
@@ -1095,8 +1092,28 @@ export const Home: React.FC = () => {
                       loading="lazy"
                       decoding="async"
                     />
+                    {index === 0 ? (
+                      <div className="absolute inset-0 grid grid-cols-2">
+                        <Link
+                          to={FEATURED_BAND_PRODUCT_PATH}
+                          aria-label="View the TFX5 AI Smart Band"
+                          className="focus-visible:outline focus-visible:outline-4 focus-visible:outline-inset focus-visible:outline-sky-500"
+                        />
+                        <Link
+                          to="/product/tfx-smart-band"
+                          aria-label="View the TFX Smart Band"
+                          className="focus-visible:outline focus-visible:outline-4 focus-visible:outline-inset focus-visible:outline-sky-500"
+                        />
+                      </div>
+                    ) : (
+                      <Link
+                        to={card.href}
+                        aria-label={`Explore ${card.title}`}
+                        className="absolute inset-0 focus-visible:outline focus-visible:outline-4 focus-visible:outline-inset focus-visible:outline-sky-500"
+                      />
+                    )}
                   </div>
-                </Link>
+                </div>
               </RevealOnScroll>
             ))}
           </div>
