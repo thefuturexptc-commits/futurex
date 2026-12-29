@@ -21,12 +21,30 @@ import bandLifestyleImage from '../assets/images/band-men-women-lifestyle.webp';
 import fanHeroImage from '../assets/images/fan-family-hero.webp';
 import fanCutoutImage from '../assets/images/fan-hero-q8pro-cutout.webp';
 import fanOfferImage from '../assets/images/fan-offer-banner.webp';
+import fanComparisonImage from '../assets/images/mainfan.webp';
+import fanGiftImage from '../assets/images/towerfan2.webp';
 import monitoringHeroImage from '../assets/images/monitoring-hero-heart-rate.webp';
 import smartGlassesImage from '../assets/images/tfx-ai-smart-glasses.webp';
+import tfxVitalAppMockupImage from '../assets/images/tfxvital-app-mockup.png';
+import tfxVitalAiCoachImage from '../assets/images/tfxvital-ai-assistant-showcase.webp';
+import tfx5AiBandImage from '../assets/images/best-seller-tfx5-ai-band.webp';
 
 const TECHNOLOGY_PAGE_SLUG = 'technology-behind-the-future-x';
 const INFO_FAQ_JSON_LD_ID = 'info-page-faq-json-ld';
 const blogPath = (slug: string) => (slug === 'blog' ? '/blog' : `/blog/${slug}`);
+const renderDisplayRingLead = (text: string) => {
+  const highlighted = /smart ring with a built-in OLED touch screen|heart rate|SpO₂|sleep|Qring app|4–5 days/g;
+  const matches = [...text.matchAll(highlighted)];
+  const pieces: React.ReactNode[] = [];
+  let cursor = 0;
+  matches.forEach((match, index) => {
+    const start = match.index ?? cursor;
+    pieces.push(text.slice(cursor, start), <mark key={`${match[0]}-${index}`}>{match[0]}</mark>);
+    cursor = start + match[0].length;
+  });
+  pieces.push(text.slice(cursor));
+  return pieces;
+};
 const buildFaqJsonLd = (faqs: Array<[string, string]>) => ({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -401,6 +419,42 @@ const MarkdownArticleContent: React.FC<{ markdown: string }> = ({ markdown }) =>
       continue;
     }
 
+    const imageMatch = line.match(/^!\[([^\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)$/);
+    if (imageMatch) {
+      const [, alt, src, caption] = imageMatch;
+      blocks.push(
+        <figure key={`image-${index}`} className="blog-article-image">
+          <img src={src} alt={alt} loading="lazy" />
+          {caption && <figcaption>{caption}</figcaption>}
+        </figure>,
+      );
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith('|') && lines[index + 1]?.trim().match(/^\|?\s*:?-{3,}/)) {
+      const tableLines = [line];
+      index += 1;
+      while (index < lines.length && lines[index].trim().startsWith('|')) {
+        tableLines.push(lines[index].trim());
+        index += 1;
+      }
+      const rows = tableLines
+        .filter((row) => !/^\|?\s*:?-{3,}/.test(row))
+        .map((row) => row.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()));
+      blocks.push(
+        <div key={`table-${index}`} className="blog-article-spec-table">
+          <table><tbody>{rows.map((cells, rowIndex) => (
+            <tr key={`row-${rowIndex}`}>
+              <th scope="row">{renderMarkdownInline(cells[0] || '')}</th>
+              <td>{renderMarkdownInline(cells.slice(1).join(' '))}</td>
+            </tr>
+          ))}</tbody></table>
+        </div>,
+      );
+      continue;
+    }
+
     if (line.startsWith('## ')) {
       blocks.push(
         <h2 key={`h2-${index}`} className="mt-12 text-2xl font-black text-white">
@@ -485,6 +539,59 @@ const RingProductStrip: React.FC = () => (
     limit={4}
   />
 );
+
+const DisplayRingColorVariantsStrip: React.FC = () => {
+  const [cards, setCards] = useState<Array<{ name: string; color: string; price: number; image: string; href: string }>>([
+    { name: 'Black', color: '#171717', price: 0, image: displayRingImage, href: '/product/tfx-display-pro-smart-ring/black' },
+    { name: 'Silver', color: '#c8c8c8', price: 0, image: displayRingImage, href: '/product/tfx-display-pro-smart-ring/silver' },
+    { name: 'Rose Gold', color: '#c88f7d', price: 0, image: displayRingImage, href: '/product/tfx-display-pro-smart-ring/rose-gold' },
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    getProducts().then((products) => {
+      const product = products.find((item) => getProductSlug(item) === 'tfx-display-pro-smart-ring');
+      if (!product) return;
+      const variants = product.variants?.length
+        ? product.variants.map((variant) => ({ name: variant.colorName || variant.color || 'Finish', color: variant.colorHex || '#c8c8c8', price: Number(variant.price || product.salePrice || product.price || 0), image: variant.images?.find(Boolean) || product.images?.find(Boolean) || displayRingImage, slug: variant.optionSlug || variant.colorName || variant.color || 'default' }))
+        : (product.colors || []).map((variant) => ({ name: variant.name, color: variant.hex || '#c8c8c8', price: Number(product.salePrice || product.price || 0), image: variant.images?.find(Boolean) || product.images?.find(Boolean) || displayRingImage, slug: variant.name }));
+      if (active && variants.length) {
+        setCards(variants.map((variant) => ({
+          name: variant.name,
+          color: variant.color,
+          price: variant.price,
+          image: variant.image,
+          href: `/product/${getProductSlug(product)}/${String(variant.slug).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-')}`,
+        })));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <section className="mt-12">
+      <div className="text-center">
+        <h2 className="text-2xl font-black text-white">Choose your Display Pro colour</h2>
+        <p className="mt-2 text-sm text-slate-400">Explore the available finishes for this smart ring.</p>
+      </div>
+      <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map((variant) => (
+          <Link key={variant.name} to={variant.href} className="group rounded-xl bg-[#12131b] p-3 transition hover:-translate-y-1">
+            <div className="aspect-square overflow-hidden rounded-lg border border-[#d5b267]/35 bg-black">
+              <img src={variant.image} alt={`TFX Display Pro Smart Ring in ${variant.name}`} className="h-full w-full object-contain p-4" />
+            </div>
+            <div className="mt-4 flex items-center gap-2">
+              <span className="h-4 w-4 rounded-full border border-white/30" style={{ backgroundColor: variant.color }} aria-hidden="true" />
+              <h3 className="line-clamp-2 min-h-10 text-sm font-black text-white">TFX Display Pro · {variant.name}</h3>
+            </div>
+            {variant.price > 0 && <p className="blog-display-ring-variant-price mt-1 text-sm font-black">{formatInfoPrice(variant.price)}</p>}
+            <span className="mt-4 flex min-h-9 items-center justify-center rounded-md border border-[#d5b267]/70 text-xs font-black text-[#e6c575]">View colour</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+};
 
 const FanProductStrip: React.FC = () => (
   <ProductListingStrip
@@ -588,6 +695,10 @@ type BandArticleConfig = {
   links: Array<{ label: string; href: string }>;
   productStrip?: 'band' | 'ring' | 'fan' | 'heart' | 'sleep' | 'monitoring' | 'glasses';
   markdown?: string;
+  gallery?: Array<{ image: string; alt: string; caption: string }>;
+  stats?: Array<[string, string]>;
+  videoIds?: string[];
+  instagramHighlightUrl?: string;
 };
 
 const bandProductLinks = smartBandBlogProducts.map((product) => ({ label: product.name, href: product.href }));
@@ -5632,16 +5743,24 @@ const seoAeoBlogCards = seoAeoBlogBriefs
     description: string;
   }>;
 
+const journalCategoryImages: Record<string, string[]> = {
+  'smart-bands': [bandHeroImage, bandModelImage, bandSleepImage, bandLifestyleImage],
+  'smart-rings': [ringHeroImage, ringSleepImage, ringProImage, touchRingImage, displayRingImage],
+  'bladeless-fans': [fanHeroImage, fanCutoutImage, fanOfferImage],
+  'smart-monitoring': [monitoringHeroImage],
+};
+
 const generatedBlogPlanCards = blogPlanCategories.flatMap((category) =>
-  category.titles.map((title) => {
+  category.titles.map((title, index) => {
     const slug = toBlogSlug(title);
     const article = bandArticleConfigs[slug] || fanArticleConfigs[slug] || createPlanArticle(category, title);
+    const categoryImages = journalCategoryImages[category.key] || [category.image];
     return {
       title,
       slug,
       href: `/blog/${slug}`,
       category: category.label,
-      image: article.image || category.image,
+      image: categoryImages[index % categoryImages.length] || article.image || category.image,
       description: article.description,
     };
   }),
@@ -5650,6 +5769,14 @@ const generatedBlogPlanCards = blogPlanCategories.flatMap((category) =>
 const blogPlanCards = [
   ...seoAeoBlogCards,
   ...generatedBlogPlanCards.filter((card) => !seoAeoBlogCards.some((briefCard) => briefCard.slug === card.slug)),
+];
+
+const journalBlogPlanCards = [
+  ...seoAeoBlogCards,
+  ...generatedBlogPlanCards.filter((card) =>
+    !['Smart Bands', 'Smart Rings'].includes(card.category) &&
+    !seoAeoBlogCards.some((briefCard) => briefCard.slug === card.slug),
+  ),
 ];
 
 const ptcGroupMarkdown = `
@@ -6276,6 +6403,83 @@ None of this is visible in a product photo, but it is the difference between an 
 *Place your order at thefuturex.in and track it every step of the way.*
 `,
   }),
+  'smart-ring-with-display-guide': {
+    slug: 'smart-ring-with-display-guide',
+    eyebrow: 'Smart Rings',
+    title: 'The FutureX TFX Display Pro: A Smart Ring With a Screen',
+    description: 'The FutureX TFX Display Pro (Q11) is a smart ring with a built-in OLED touch screen. It tracks heart rate, SpO₂, HRV, temperature, sleep and daily activity, syncs with the Qring app on Android and iOS, and runs for about 4–5 days per charge.',
+    seoTitle: 'The FutureX TFX Display Pro: A Smart Ring With a Screen',
+    seoDescription: 'What the TFX Display Pro Smart Ring shows, what it tracks, how to rotate the screen, battery life, charging, sizes and FAQs.',
+    image: '/images/blog/tfx-display-pro-smart-ring-touch-display.webp',
+    imageAlt: 'Gold tone TFX Display Pro smart ring with its OLED screen visible',
+    quickAnswer: 'The TFX Display Pro (Q11) is a smart ring with an OLED touch display. It shows quick information such as time, steps, heart rate and battery, while the Qring app provides activity and sleep details.',
+    intro: [],
+    cardsTitle: 'At a glance',
+    cards: [],
+    productStrip: 'ring',
+    stats: [['OLED', 'touch display'], ['3.3 g', 'approx. weight'], ['4–5', 'days of battery'], ['SpO₂', 'tracking']],
+    videoIds: ['7gXgIAEMp48', 'QA3INBbj52Y', 'Iezur6rFj4'],
+    instagramHighlightUrl: 'https://www.instagram.com/stories/highlights/18007761650606102/',
+    markdown: `
+## What can you see on the display?
+
+The screen makes a few everyday readings available at a glance, so you do not need to open your phone each time. The app is still where you review more detailed history and wellness trends. Treat sensor readings as estimates for general wellness, not as a medical diagnosis.
+
+## How do you rotate the screen?
+
+When the ring is showing the time, press and hold the touch area for about two seconds to toggle the display orientation. This lets you read the screen in the direction that works for your hand.
+
+## What is inside the ring?
+
+The ring combines sensors, a battery, an inner lining, a steel shell and the digital display. Its listed weight is about 3.3 g, keeping the design light for everyday wear.
+
+![Exploded view of the TFX Display Pro smart ring showing its sensors, lining, battery, shell and display](/images/blog/tfx-display-pro-smart-ring-inside-layers.webp "A closer look at the ring’s internal layers.")
+
+## How do you charge it?
+
+Place the ring on its magnetic charger and check that it is seated correctly. Keep the ring and charging contacts clean and dry. Battery life is listed at about 4–5 days, though actual use depends on how often you use the screen and sensors.
+
+![TFX Display Pro smart ring on its round magnetic charging dock](/images/blog/tfx-display-pro-smart-ring-magnetic-charging-dock.webp "The ring charges on its magnetic dock.")
+
+## The FutureX TFX Display Pro specifications
+
+| Model | TFX Display Pro Smart Ring Q11 |
+| --- | --- |
+| Display | OLED touch display |
+| Tracking | Heart rate, SpO₂, HRV, temperature, sleep, daily activity |
+| Body | Steel, about 3.3 g |
+| Connection | Bluetooth, Qring app (Android and iOS) |
+| Charging | Magnetic |
+| Battery life | About 4–5 days |
+| Colours | Black, Silver, Rose Gold |
+| Sizes | 8 to 13 |
+| Warranty | 6-month limited |
+
+## Who is it for?
+
+Choose this style if you want quick readings on your finger without wearing a watch. If you prefer a ring that looks like plain jewellery or want longer time between charges, compare the other ring options before deciding. The product page shows current colour, size and delivery availability.
+
+## Finding your ring size
+
+Measure the inner diameter of a ring that already fits the same finger. The listed inner diameters are: size 8 — 18.3 mm, size 9 — 19.2 mm, size 10 — 20.0 mm, size 11 — 20.9 mm, size 12 — 21.6 mm and size 13 — 22.4 mm. Check the product page before ordering because available combinations can change.
+`,
+    faqs: [
+      ['Does the TFX Display Pro have a screen?', 'Yes. It has a built-in OLED touch display for quick information such as time, steps, heart rate and battery level.'],
+      ['Can it track sleep and blood oxygen?', 'The product lists sleep analysis and SpO₂ tracking, along with heart rate, HRV and temperature monitoring. Treat the results as wellness estimates.'],
+      ['Does it measure blood pressure, blood sugar or ECG?', 'Those are not among the listed features, so do not buy it for those measurements.'],
+      ['Can I make calls or payments with it?', 'Calls and payments are not listed as features.'],
+      ['Does it work with iPhone?', 'It connects by Bluetooth to the Qring app on Android and iOS.'],
+      ['Is it waterproof?', 'The product details used for this guide do not give a water resistance rating. Check with the seller before wearing it while washing, bathing or swimming.'],
+      ['How long does the battery last?', 'About 4–5 days, depending on use of the display and sensors.'],
+      ['What is the warranty?', 'The listed warranty is 6 months. Review the warranty terms for coverage and claims.'],
+      ['Is the ring a medical device?', 'Do not base a medical diagnosis on its readings. Treat them as wellness information and speak with a doctor about health concerns.'],
+    ],
+    links: [
+      { label: 'View the TFX Display Pro Smart Ring', href: '/product/tfx-display-pro-smart-ring' },
+      { label: 'Browse all TheFutureX smart rings', href: '/smart-rings' },
+      { label: 'Smart Ring vs Smartwatch', href: '/blog/smart-ring-vs-smartwatch' },
+    ],
+  },
 };
 
 Object.assign(bandArticleConfigs, seoReadyArticleConfigs);
@@ -6312,10 +6516,11 @@ const BlogShell: React.FC<{
   eyebrow: string;
   title: string;
   description: string;
-}> = ({ children, eyebrow, title, description }) => (
-  <main className="blog-article-page min-h-screen bg-[#07080d] px-4 py-10 text-slate-100 sm:px-6 lg:px-8">
+  variant?: 'display-ring';
+}> = ({ children, eyebrow, title, description, variant }) => (
+  <main className={`blog-article-page min-h-screen bg-[#07080d] px-4 py-10 text-slate-100 sm:px-6 lg:px-8${variant ? ` blog-article-page--${variant}` : ''}`}>
     <article className="mx-auto max-w-4xl">
-      <div className="mb-8 flex items-center justify-between gap-4">
+      {variant !== 'display-ring' && <div className="mb-8 flex items-center justify-between gap-4">
         <Link to="/" className="text-sm font-black text-[#18d5c3]">
           TheFutureX
         </Link>
@@ -6326,7 +6531,7 @@ const BlogShell: React.FC<{
           <Link to="/blog" className="text-white">Blog</Link>
           <Link to="/shop/all" className="rounded-md bg-[#0ad7bd] px-3 py-2 text-[#041113]">Shop now</Link>
         </nav>
-      </div>
+      </div>}
 
       <header className="relative overflow-hidden pb-6">
         <div className="absolute -left-10 top-0 h-24 w-72 rounded-full border-t border-[#0ad7bd]/80" />
@@ -6337,7 +6542,7 @@ const BlogShell: React.FC<{
           {title}
         </h1>
         <p className="relative mt-5 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
-          {description}
+          {variant === 'display-ring' ? renderDisplayRingLead(description) : description}
         </p>
         <div className="relative mt-4 flex flex-wrap gap-3 text-xs font-bold text-slate-500">
           <span>6 min read</span>
@@ -6388,20 +6593,42 @@ const BlogLandingPage: React.FC = () => {
         description: post.excerpt,
         keywords: post.keywords,
         category: label,
+        image: post.image || post.featuredProduct?.image,
       };
     });
 
   const articles = new Map<string, JournalArticle>();
-  for (const post of [...publishedArticles, ...blogPlanCards, ...seoReadyExtraCards]) {
+  for (const post of [...publishedArticles, ...journalBlogPlanCards, ...seoReadyExtraCards]) {
     const articleKey = post.href.replace(/^\/blogs\//, '/blog/');
     if (!articles.has(articleKey)) articles.set(articleKey, post);
   }
+  const smartBandJournalImages: Record<string, string> = {
+    'ai-meal-photo-calorie-estimation-explained': tfxVitalAppMockupImage,
+    'tfx-vital-ai-coach-explained': tfxVitalAiCoachImage,
+    'what-is-an-ai-smart-band': tfx5AiBandImage,
+  };
+  const fanJournalImages: Record<string, string> = {
+    'futurex-hot-cool-fan-comparison': fanComparisonImage,
+    'bladeless-fan-gift-guide': fanGiftImage,
+  };
+  const journalArticles = [...articles.values()].map((article) => {
+    const slug = article.href.split('/').filter(Boolean).pop() || '';
+    const image = smartBandJournalImages[slug] || fanJournalImages[slug];
+    return image ? { ...article, image } : article;
+  }).sort((first, second) =>
+    Number(second.href === '/blog/smart-ring-with-display-guide') - Number(first.href === '/blog/smart-ring-with-display-guide'),
+  );
 
   return (
     <BlogJournal
       featuredImage={fanHeroImage}
-      articles={[...articles.values()]}
-      topics={blogPlanCategories.map(({ label, categoryHref }) => ({ label, href: categoryHref }))}
+      articles={journalArticles}
+      topics={blogPlanCategories.filter(({ key }) => !['ai-smart-glasses', 'smart-monitoring'].includes(key)).map(({ label, categoryHref, image, eyebrow }) => ({
+        label,
+        href: categoryHref,
+        image,
+        description: `${eyebrow} explainers and practical guides`,
+      }))}
     />
   );
 };
@@ -6410,10 +6637,21 @@ const BandArticlePage: React.FC<{ config: BandArticleConfig; onBack: () => void 
   config,
   onBack,
 }) => (
-  <BlogShell eyebrow={config.eyebrow} title={config.title} description={config.description}>
+  <BlogShell eyebrow={config.eyebrow} title={config.title} description={config.description} variant={config.slug === 'smart-ring-with-display-guide' ? 'display-ring' : undefined}>
+    {config.stats && <div className="blog-display-ring-stats">
+      {config.stats.map(([value, label]) => <div key={label}><b>{value}</b><span>{label}</span></div>)}
+    </div>}
+
     <figure className="mt-6 overflow-hidden rounded-lg border border-[#0ad7bd]/70 bg-[#101119]">
       <img src={config.image} alt={config.imageAlt} className="h-auto w-full object-cover" />
     </figure>
+
+    {config.gallery?.map((item) => (
+      <figure key={item.image} className="mt-8 overflow-hidden rounded-lg border border-white/10 bg-[#101119]">
+        <img src={item.image} alt={item.alt} className="mx-auto h-auto max-h-[760px] w-full object-contain" loading="lazy" />
+        <figcaption className="px-4 py-3 text-center text-sm text-slate-400">{item.caption}</figcaption>
+      </figure>
+    ))}
 
     {config.markdown ? (
       <MarkdownArticleContent markdown={config.markdown} />
@@ -6464,8 +6702,10 @@ const BandArticlePage: React.FC<{ config: BandArticleConfig; onBack: () => void 
       </>
     )}
 
-    <InternalLinksBlock links={config.links} />
-    {config.productStrip === 'ring' ? (
+    {config.slug !== 'smart-ring-with-display-guide' && <InternalLinksBlock links={config.links} />}
+    {config.slug === 'smart-ring-with-display-guide' ? (
+      <DisplayRingColorVariantsStrip />
+    ) : config.productStrip === 'ring' ? (
       <RingProductStrip />
     ) : config.productStrip === 'fan' ? (
       <FanProductStrip />
@@ -6481,19 +6721,62 @@ const BandArticlePage: React.FC<{ config: BandArticleConfig; onBack: () => void 
       <BandProductStrip />
     )}
 
-    {config.faqs.length > 0 && (
-      <section className="mt-14">
-        <h2 className="text-xl font-black text-white">Frequently Asked Questions</h2>
-        <div className="mt-5 divide-y divide-white/10 rounded-lg border border-white/10">
-          {config.faqs.map(([question, answer]) => (
-            <details key={question} className="group p-4">
-              <summary className="cursor-pointer list-none text-sm font-black text-white">
-                {question}
-              </summary>
-              <p className="mt-3 text-sm leading-6 text-slate-400">{answer}</p>
-            </details>
+    {config.videoIds && (
+      <section className="blog-display-ring-media" aria-labelledby="display-ring-media-title">
+        <div className="blog-display-ring-media__heading">
+          <p>Product videos</p>
+          <h2 id="display-ring-media-title">See the Display Pro in action</h2>
+          <span>Short videos and product moments from TheFutureX.</span>
+        </div>
+        <div className="blog-display-ring-media__videos">
+          {config.videoIds.map((videoId, index) => (
+            <div className="blog-display-ring-media__video" key={videoId}>
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${videoId}?playsinline=1&rel=0`}
+                title={`TheFutureX Display Pro smart ring video ${index + 1}`}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
           ))}
         </div>
+        {config.instagramHighlightUrl && (
+          <a className="blog-display-ring-media__instagram" href={config.instagramHighlightUrl} target="_blank" rel="noopener noreferrer">
+            <span className="blog-display-ring-media__instagram-icon" aria-hidden="true">◎</span>
+            <span><strong>More product moments</strong><small>See TheFutureX on Instagram</small></span>
+            <span className="blog-display-ring-media__instagram-arrow" aria-hidden="true">↗</span>
+          </a>
+        )}
+      </section>
+    )}
+
+    {config.faqs.length > 0 && (
+      <section className={`mt-14${config.slug === 'smart-ring-with-display-guide' ? ' blog-display-ring-faq' : ''}`}>
+        <h2 className="text-xl font-black text-white">Frequently Asked Questions</h2>
+        {(config.slug === 'smart-ring-with-display-guide'
+          ? [
+              { title: 'Display and features', faqs: config.faqs.slice(0, 4) },
+              { title: 'Battery and compatibility', faqs: config.faqs.slice(4, 7) },
+              { title: 'Size, colour and buying', faqs: config.faqs.slice(7) },
+            ]
+          : [{ title: '', faqs: config.faqs }]
+        ).map((group) => (
+          <div key={group.title || 'all'} className="blog-display-ring-faq-group">
+            {group.title && <h3>{group.title}</h3>}
+            <div className="mt-5 divide-y divide-white/10 rounded-lg border border-white/10">
+              {group.faqs.map(([question, answer]) => (
+                <details key={question} className="group p-4">
+                  <summary className="cursor-pointer list-none text-sm font-black text-white">
+                    {question}
+                  </summary>
+                  <p className="mt-3 text-sm leading-6 text-slate-400">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
     )}
 

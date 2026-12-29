@@ -28,7 +28,7 @@ export const SupportTab: React.FC = () => {
     void loadSessions();
     const timer = window.setInterval(() => void loadSessions(), 8000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, []); 
 
   const visibleSessions = useMemo(() => {
     if (!filterUnsatisfied) return sessions;

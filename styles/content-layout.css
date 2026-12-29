@@ -35,6 +35,9 @@
 #root .site-main-content .store-home-faq { padding-block: 48px; background: #f8fbfc !important; border-top: 1px solid #e6eef0; }
 
 #root .site-main-content .product-detail-page > .product-scroll-section:not(.product-mobile-details) { padding-top: 48px; padding-bottom: 48px; }
+#root .site-main-content .product-detail-page > details.product-scroll-section > summary { width: min(100%, 1152px); margin-inline: auto; }
+#root .site-main-content .product-detail-page #more-information { padding-bottom: 28px; }
+#root .site-main-content .product-detail-page .ring-overview-banner-media { display: block; width: 100%; max-height: min(68vh, 680px); object-fit: contain; object-position: center; }
 #root .site-main-content .product-detail-page .product-information-card .description-panel-white,
 #root .site-main-content .product-detail-page .product-information-card .description-panel-white * { color: #fff !important; }
 #root .site-main-content .product-detail-page .product-information-card [role="tabpanel"].description-panel-dark { min-height: 240px; background: #222a32 !important; color: #fff !important; }
@@ -93,6 +96,8 @@
   #root .site-main-content .store-guides-link { align-self: flex-start; }
   #root .site-main-content .store-section-description { font-size: 14px; }
   #root .site-main-content .product-detail-page > .product-scroll-section:not(.product-mobile-details) { padding-top: 32px; padding-bottom: 32px; }
+  #root .site-main-content .product-detail-page #more-information { padding-bottom: 20px; }
+  #root .site-main-content .product-detail-page .ring-overview-banner-media { max-height: 58vh; }
   #root .site-main-content .product-detail-page .store-product-faq summary { padding: 16px; font-size: 14px; }
   #root .site-main-content .product-detail-page .store-product-faq details > p { padding: 0 16px 16px; font-size: 13px; }
   #root .site-main-content .product-detail-page .product-desktop-detail { display: none; }

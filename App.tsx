@@ -89,7 +89,9 @@ const ScrollToTop: React.FC = () => {
 
 const RouteSnowfall: React.FC = () => {
   const { pathname } = useLocation();
-  return pathname === '/' ? null : <ChristmasSnowfall />;
+  const isJournalRoute = pathname === '/blog' || pathname.startsWith('/blog/');
+  const isProductRoute = pathname.startsWith('/product/');
+  return pathname === '/' || isJournalRoute || isProductRoute ? null : <ChristmasSnowfall />;
 };
 
 // ✅ Fires PageView on every route change

@@ -3429,7 +3429,7 @@ export const ProductDetail: React.FC = () => {
   ) : null;
 
   return (
-    <div className={`product-detail-page min-h-screen bg-white text-slate-950 ${isQ8ProProduct ? 'q8-pro-product' : ''}`}>
+    <div className={`product-detail-page min-h-screen bg-white text-slate-950 ${isQ8ProProduct ? 'q8-pro-product' : ''} ${isRingOverview ? 'product-ring-overview' : ''}`}>
       <style>{`
         @keyframes productPanelIn {
           from { opacity: 0; transform: translateY(14px); }
@@ -4345,7 +4345,7 @@ export const ProductDetail: React.FC = () => {
                           alt={section.title}
                           width={section.imageWidth}
                           height={section.imageHeight}
-                          className="product-banner-media h-auto w-full object-contain object-center"
+                          className={`product-banner-media h-auto w-full object-contain object-center ${isRingOverview && !isRingProProduct && !isDisplayProduct ? 'ring-overview-banner-media' : ''}`}
                           loading="lazy"
                           fetchPriority="low"
                           decoding="async"
@@ -4393,7 +4393,7 @@ export const ProductDetail: React.FC = () => {
         id="description"
         className={`product-scroll-section scroll-mt-32 bg-white px-4 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 ${isFanMarketplacePage ? 'pt-0 pb-8 sm:pt-0 lg:pb-12' : 'py-5 sm:py-10 lg:py-14'} ${isQ8ProProduct && activeMobileDetailTab === 'description' ? '' : 'hidden'}`}
       >
-        <summary className="mx-auto flex w-full cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:text-xl">
+        <summary className="mx-auto flex w-full max-w-6xl cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:text-xl">
           <span>Product description</span><svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 text-[#8a6a20]"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </summary>
         <div className={`mx-auto ${isQ8ProProduct || showProductOverview ? 'max-w-7xl' : 'max-w-5xl'}`}>
