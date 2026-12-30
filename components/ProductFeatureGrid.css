@@ -409,6 +409,14 @@
   }
 }
 
+/* The product photo is the hero for ring cards at every breakpoint. */
+.fx-bento[data-family="ring"] .fx-product-preview--ring {
+  grid-template-columns: minmax(0, 38%) minmax(0, 62%);
+  padding-inline: var(--pad);
+}
+.fx-bento[data-family="ring"] .fx-product-preview--ring .fx-photo { order: 2; }
+.fx-bento[data-family="ring"] .fx-product-preview--ring .fx-diagram { order: 1; }
+
 .fx-art .fx-scene { stroke: none; color: #435667; }
 .fx-diagram .fx-scene { color: #d1e8fa; max-height: 195px; }
 .fx-scene[data-symbol="gps"] { padding: 0 5%; }
@@ -508,6 +516,39 @@
   box-shadow: 0 0 0 6px #ffffff19, 0 16px 35px #0003;
   overflow: visible;
 }
+.fx-product-preview--ring {
+  grid-template-columns: minmax(0, 38%) minmax(0, 62%);
+  padding-inline: var(--pad);
+  gap: clamp(8px, 2cqi, 28px);
+}
+.fx-product-preview--ring .fx-photo {
+  order: 2;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 42%, #fff 0 45%, #eaf0f5 76%, #d4dde6);
+  box-shadow: 0 16px 32px #07152640, inset 0 0 0 1px #ffffffaa;
+}
+.fx-product-preview--ring .fx-diagram {
+  order: 1;
+  width: 100%;
+}
+.fx-ring-aura {
+  position: relative;
+  width: min(100%, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8bd9ff33, transparent 62%);
+}
+.fx-ring-aura span {
+  position: absolute;
+  inset: 14%;
+  border: 2px solid #9edfff99;
+  border-radius: 50%;
+  transform: rotate(25deg) scaleX(.7);
+}
+.fx-ring-aura span:nth-child(2) { inset: 24%; border-color: #f4c98788; transform: rotate(-35deg) scaleX(.7); }
+.fx-ring-aura span:nth-child(3) { inset: 34%; border-color: #fff; transform: rotate(70deg) scaleX(.7); }
 .fx-bento[data-family="ring"] .fx-photo img { border-radius: 50%; }
 .fx-bento[data-family="ring"] .fx-photo button { border-radius: 50%; bottom: 0; right: 0; }
 .fx-bento[data-hero="screen"] > li:first-child { background: radial-gradient(ellipse at top right,#466884,#142035 80%); }

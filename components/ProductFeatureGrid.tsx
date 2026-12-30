@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { FeatureCard } from '../utils/featureCards';
 import { FeatureScene, type SceneKind } from './FeatureScene';
+import type { WearableModel } from './Wearable';
 import './ProductFeatureGrid.css';
 
 type Visual = SceneKind | 'flow' | 'mode' | 'speed' | 'sweep' | 'controls' | 'heat' | 'timer' | 'tower';
@@ -8,7 +9,7 @@ type Feature = FeatureCard & { visual?: Visual };
 
 const patterns: [RegExp, Visual][] = [
   [/^bladeless design$/i, 'enclosed'], [/modern wall mount/i, 'interior'], [/user-friendly controls/i, 'panel'],
-  [/oled|smart touch display/i, 'screen'], [/double tap|navigation/i, 'gesture'],
+  [/oled|smart touch display/i, 'screen'], [/double tap|navigation/i, 'screen'],
   [/long press/i, 'hold'], [/android|compatibility/i, 'pair'],
   [/plasma/i, 'plasma'], [/adjustable head/i, 'tilt'], [/locking base/i, 'lock'],
   [/wall mount/i, 'wall'], [/abs (?:plastic )?body|steel body/i, 'material'],
@@ -110,7 +111,7 @@ function Speed({ max, speed: value, setSpeed: setValue }: Preview) {
 const visualFor = ({ title, visual }: Feature) =>
   visual ?? patterns.find(([pattern]) => pattern.test(title))?.[1] ?? 'default';
 
-function Illustration({ feature, fanImage, preview, family }: FanArt & { feature: Feature; preview: Preview; family: string }) {
+function Illustration({ feature, fanImage, preview, family, model, productImage }: FanArt & { feature: Feature; preview: Preview; family: string; model?: WearableModel; productImage?: string }) {
   const kind = visualFor(feature);
   const count = Number(feature.title.match(/(\d+)[ -]hour/i)?.[1]);
   if (kind === 'mode') return <Modes {...preview} />;
@@ -134,7 +135,7 @@ function Illustration({ feature, fanImage, preview, family }: FanArt & { feature
 
   if (kind !== 'sweep' && kind !== 'controls' && !(kind === 'tower' && fanImage)) {
     const scene = kind === 'speed' || kind === 'timer' ? 'default' : kind;
-    return <FeatureScene kind={scene} title={feature.title} description={feature.description} family={family}/>;
+    return <FeatureScene kind={scene} title={feature.title} description={feature.description} family={family} model={model} productImage={productImage}/>;
   }
   return <svg viewBox="0 0 200 110" aria-hidden="true">
     {kind === 'sweep' ? <>
@@ -162,11 +163,11 @@ function Illustration({ feature, fanImage, preview, family }: FanArt & { feature
   </svg>;
 }
 
-function ProductPreview({ images, children }: React.PropsWithChildren<{ images: string[] }>) {
+function ProductPreview({ images, family, children }: React.PropsWithChildren<{ images: string[]; family: string }>) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   if (failed || !images.length) return <>{children}</>;
-  return <div className="fx-product-preview">
+  return <div className={`fx-product-preview${family === 'ring' ? ' fx-product-preview--ring' : ''}`}>
     <div className="fx-photo">
       <img src={images[index] || images[0]} loading="lazy" alt="" onError={() => setFailed(true)} />
       {images.length > 1 && <button type="button" aria-label={`Next product photo, currently ${index + 1} of ${images.length}`} onClick={() => setIndex((index + 1) % images.length)}>
@@ -190,6 +191,21 @@ function leadIndex(features: Feature[], family: string) {
     if (index >= 0) return index;
   }
   return 0;
+}
+
+function wearableModelFor(family: string, features: Feature[]): WearableModel | undefined {
+  if (family === 'ring') {
+    const text = features.map(feature => feature.title).join(' ');
+    if (/single tap|double tap|long press|smart touch display/i.test(text)) return 'touch';
+    if (/oled|built.in display/i.test(text)) return 'display-pro';
+    if (/touch|tap|gesture/i.test(text)) return 'touch';
+    return 'ring-pro';
+  }
+  if (family === 'band') {
+    const text = features.map(feature => feature.title).join(' ');
+    return /gps|sports modes|ai guidance|screenless/i.test(text) ? 'tfx5' : 'standard';
+  }
+  return undefined;
 }
 
 // Each line packs into twelve columns. Extra features start a fresh row.
@@ -233,6 +249,7 @@ export function ProductFeatureGrid({ features, fanImage, images = [], family = '
   const [hot, setHot] = useState(false);
   const [speed, setSpeed] = useState(Math.ceil(max / 2));
   const preview = { hot, setHot, speed, setSpeed, max };
+  const wearableModel = wearableModelFor(family, features);
   const linked = Boolean(fanImage && max) && features.length === 8 &&
     features.slice(0, 3).map(visualFor).join() === 'flow,mode,speed';
   const hero = ordered.length ? visualFor(ordered[0]) : 'default';
@@ -253,14 +270,15 @@ export function ProductFeatureGrid({ features, fanImage, images = [], family = '
   return <div className="fx-showcase">
     <ul ref={grid} className="fx-bento" data-family={family} data-hero={hero} data-arranged={columns ? true : undefined} data-linked={linked || undefined} data-hot={hot}>
       {visible.map((feature, index) => {
-        const illustration = <Illustration feature={feature} family={family} fanImage={fanImage} preview={preview} />;
+        const illustrationFanImage = fanImage || (index === 0 ? undefined : images[0]);
+        const illustration = <Illustration feature={feature} family={family} fanImage={illustrationFanImage} preview={preview} model={wearableModel} productImage={images[0]} />;
         const kind = visualFor(feature);
         const width = columns?.[index];
         return <li key={feature.title + index} data-kind={kind} data-span={width}
           style={width ? { '--span': width } as React.CSSProperties : undefined}>
           <div className="fx-art">
             {index === 0 && !fanImage
-              ? <ProductPreview key={images[0]} images={images}>{illustration}</ProductPreview>
+              ? <ProductPreview key={images[0]} images={images} family={family}>{illustration}</ProductPreview>
               : illustration}
           </div>
           <div className="fx-copy">

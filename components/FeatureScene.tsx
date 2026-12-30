@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
+import { Wearable, WearableContext, type WearableModel } from './Wearable';
 
 const ink = '#314253';
 const blue = '#4096e2';
@@ -6,6 +7,7 @@ const mint = '#21af95';
 const coral = '#f06c78';
 const gold = '#e9a33d';
 const violet = '#9173cf';
+const ProductImageContext = createContext<string | undefined>(undefined);
 
 function Spark({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return <g transform={`translate(${x} ${y}) scale(${size})`}>
@@ -13,18 +15,12 @@ function Spark({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   </g>;
 }
 
-function Device({ ring, color = ink }: { ring: boolean; color?: string }) {
-  return <g transform="rotate(-25 120 70)">
-    <ellipse cx="120" cy="70" rx="58" ry={ring ? 40 : 47} stroke="#233142" strokeWidth={ring ? 17 : 22}/>
-    <ellipse cx="120" cy="65" rx="58" ry={ring ? 40 : 47} stroke={color} strokeWidth={ring ? 14 : 19}/>
-    <path d={ring ? 'M62 65a58 40 0 0 1 98-29' : 'M62 65a58 47 0 0 1 98-34'} stroke="white" opacity=".55"/>
-    {ring ? <path d="M93 100q28 11 54 0" stroke="#fff" opacity=".48"/> :
-      <g transform="rotate(10 111 111)">
-        <rect x="74" y="97" width="86" height="31" rx="15" fill={color} stroke="#182633" strokeWidth="1.4"/>
-        <path d="M85 102h58" stroke="white" opacity=".55"/>
-        <circle cx="147" cy="113" r="2" fill={mint} stroke="none"/>
-      </g>}
-  </g>;
+function Device({ ring, color }: { ring: boolean; color?: string }) {
+  const model = useContext(WearableContext) || (ring ? 'ring-pro' : 'standard');
+  const productImage = useContext(ProductImageContext);
+  return <g transform="translate(0 2) scale(.98)">{productImage && ring
+    ? <image href={productImage} x="8" y="7" width="224" height="126" preserveAspectRatio="xMidYMid meet"/>
+    : <WearableContext.Provider value={model}><Wearable color={color}/></WearableContext.Provider>}</g>;
 }
 
 const finishes: Record<string, string> = {
@@ -176,16 +172,23 @@ function Water({ oxygen }: { oxygen: boolean }) {
   </>;
 }
 
-function Touch({ ring, title }: { ring: boolean; title: string }) {
+function Touch({ ring, title, productImage }: { ring: boolean; title: string; productImage?: string }) {
+  if (ring && /navigation|display/i.test(title)) {
+    return <RingDisplay productImage={productImage}/>;
+  }
   return <>
-    {ring ? <g transform="translate(-11 -3)"><Device ring/></g> :
+    {ring ? (productImage
+      ? <image href={productImage} x="0" y="5" width="153" height="128" preserveAspectRatio="xMidYMid slice"/>
+      : <g transform="translate(-11 -3)"><Device ring/></g>) :
       <rect x="46" y="22" width="148" height="96" rx="19" stroke={ink} fill="white" strokeWidth="4"/>}
-    <g stroke={blue} strokeWidth="3">
-      <circle cx="136" cy="44" r="10" fill="white"/>
-      <circle cx="136" cy="44" r="21" className="fx-pulse"/>
-      {/double/i.test(title) && <circle cx="136" cy="44" r="31" className="fx-pulse"/>}
+    <g transform="translate(35 22) scale(.7)">
+      <g stroke={blue} strokeWidth="3">
+        <circle cx="136" cy="44" r="10" fill="white"/>
+        <circle cx="136" cy="44" r="21" className="fx-pulse"/>
+        {/double/i.test(title) && <circle cx="136" cy="44" r="31" className="fx-pulse"/>}
+      </g>
+      <path className={/long press/i.test(title) ? '' : 'fx-float'} d="M127 92V46a9 9 0 0 1 18 0v27l25 6q13 3 11 19l-6 29h-47l-27-33q-5-14 10-12Z" fill="white" stroke={ink} strokeWidth="3"/>
     </g>
-    <path className={/long press/i.test(title) ? '' : 'fx-float'} d="M127 92V46a9 9 0 0 1 18 0v27l25 6q13 3 11 19l-6 29h-47l-27-33q-5-14 10-12Z" fill="white" stroke={ink} strokeWidth="3"/>
   </>;
 }
 
@@ -231,7 +234,8 @@ export type SceneKind = 'gps' | 'sports' | 'phone' | 'heart' | 'trend' | 'sleep'
   | 'screen' | 'gesture' | 'hold' | 'pair' | 'plasma' | 'tilt' | 'lock' | 'wall' | 'material'
   | 'trio' | 'feather' | 'circulate' | 'enclosed' | 'interior' | 'panel';
 
-function RingDisplay() {
+function RingDisplay({ productImage }: { productImage?: string }) {
+  if (productImage) return <image href={productImage} x="0" y="0" width="240" height="140" preserveAspectRatio="xMidYMid slice"/>;
   return <>
     <g transform="rotate(-14 120 70)">
       <ellipse cx="120" cy="68" rx="76" ry="42" stroke="#738699" strokeWidth="21"/>
@@ -319,9 +323,9 @@ function Construction({ kind }: { kind: SceneKind }) {
   }
 }
 
-type Props = { kind: SceneKind; title: string; description: string; family: string };
+type Props = { kind: SceneKind; title: string; description: string; family: string; model?: WearableModel; productImage?: string };
 
-function Scene({ kind, title, family }: Props) {
+function Scene({ kind, title, family, productImage }: Props) {
   const ring = family === 'ring';
   switch (kind) {
     case 'screen': return <RingDisplay/>;
@@ -362,7 +366,7 @@ function Scene({ kind, title, family }: Props) {
     case 'wellness': return <Wellness/>;
     case 'charge': case 'battery': return <Power dock={kind==='charge'} ring={ring}/>;
     case 'water': case 'oxygen': return <Water oxygen={kind==='oxygen'}/>;
-    case 'touch': return <Touch ring={ring} title={title}/>;
+    case 'touch': return <Touch ring={ring} title={title} productImage={productImage}/>;
     case 'temperature': return <>
       <path d="M104 83V28a16 16 0 0 1 32 0v55a27 27 0 1 1-32 0Z" stroke={ink} strokeWidth="4" fill="white"/>
       <circle cx="120" cy="104" r="18" fill={coral} stroke="none"/>
@@ -392,8 +396,12 @@ function Scene({ kind, title, family }: Props) {
 }
 
 export function FeatureScene(props: Props) {
-  if (props.kind === 'colors') return <Finishes description={props.description} ring={props.family === 'ring'}/>;
-  return <svg className="fx-scene" data-symbol={props.kind} viewBox="0 0 240 140" aria-hidden="true">
-    <Scene {...props}/>
-  </svg>;
+  return <WearableContext.Provider value={props.model}>
+    <ProductImageContext.Provider value={props.kind !== 'colors' ? props.productImage : undefined}>
+      {props.kind === 'colors' && <Finishes description={props.description} ring={props.family === 'ring'}/>}
+      <svg className="fx-scene" data-symbol={props.kind} viewBox="0 0 240 140" aria-hidden="true">
+        {props.kind !== 'colors' && <Scene {...props}/>}
+      </svg>
+    </ProductImageContext.Provider>
+  </WearableContext.Provider>;
 }

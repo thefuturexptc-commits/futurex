@@ -18,7 +18,7 @@ export function Wearable({ color }: { color?: string }) {
   const id = useId().replace(/:/g, '');
   const model = useContext(WearableContext);
   const band = model === 'tfx5' || model === 'standard';
-  const finish = color || (model === 'touch' ? 'gold' : model === 'display-pro' ? 'silver' : 'black');
+  const finish = color || (model === 'touch' ? 'black' : model === 'display-pro' ? 'silver' : 'black');
   const [dark, mid, shine, edge] = finishes[finish] || finishes.black;
   const metal = `url(#${id}-metal)`;
   const glass = `url(#${id}-glass)`;
