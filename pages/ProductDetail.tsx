@@ -16,6 +16,9 @@ import { DeliveryEstimate } from '../components/DeliveryEstimate';
 import { ReviewPhotos } from '../components/ReviewPhotos';
 import { BandAppShowcase } from '../components/BandAppShowcase';
 import { ProductFeatureList, ProductSpecifications } from '../components/ProductDetailsSections';
+import tp09Cutout from '../assets/images/fan-hero-tp09-cutout.webp';
+import { getFeatureCards } from '../utils/featureCards';
+import { ProductFeatureGrid } from '../components/ProductFeatureGrid';
 import { getProductFallbackImage } from '../utils/productImages';
 import { ProductCard } from '../components/ProductCard';
 import { ProductComparisonSection } from '../components/ProductComparisonSection';
@@ -33,6 +36,7 @@ import { getCatalogOffer, withVariantPricing } from '../utils/catalogPricing.js'
 import { getColorVariants, getListingVariants, getVariantSizeKey } from '../utils/productOfferAvailability.js';
 import {
   TP09_PRO_FEATURES,
+  TP09_PRO_CARDS,
   TP09_PRO_LISTING_DESCRIPTION_HTML,
   TP09_PRO_LISTING_SPECS,
   TP09_PRO_SPECS,
@@ -60,6 +64,7 @@ import {
 } from '../utils/wallMount4319bContent';
 import {
   SMART_BAND_2208A_DESCRIPTION_HTML,
+  SMART_BAND_2208A_FEATURES,
   SMART_BAND_2208A_SLUG,
   SMART_BAND_2208A_SPECS,
   SMART_BAND_2208A_TITLE,
@@ -522,22 +527,25 @@ const FEATURED_BAND_PRODUCT_SLUG = 'ai-v5-smart-band-heart-rate-spo2-fitness-tra
 const MEGA_PRICE_DROP_BAND_SLUGS = ['tfx5-ai-smart-band', FEATURED_BAND_PRODUCT_SLUG];
 const DISPLAY_PRO_PRODUCT_SLUG = 'tfx-display-pro-smart-ring';
 const DISPLAY_PRO_YOUTUBE_URL = 'https://www.youtube.com/watch?v=3hO1-gjdWhg';
-const TFX5_BAND_FEATURES = [
-  'GPS tracking',
-  '100 sports modes',
-  'AI guidance in the TFX Vital App',
-  'Screenless, lightweight design',
-  'Heart rate and SpO2 tracking',
-  'HRV, stress, and sleep insights',
-  'Recovery and metabolism insights',
-  'Steps, calories, and daily energy tracking',
-  'Meal photo calorie estimates',
-  'Women’s wellness tracking',
-  'IP68 water and dust resistance',
-  'Approximately 7–10 day battery life',
-  'Charging dock included',
-  'Five color options: Black, Silver, Pink, Blue, and White',
+const TFX5_BAND_CARDS = [
+  { title: 'GPS tracking', description: 'Review GPS activity alongside distance and other workout records.' },
+  { title: '100 sports modes', description: 'Track your activity across a choice of sports modes.' },
+  { title: 'AI guidance in the TFX Vital App', description: 'Get exercise and recovery guidance based on your profile and synced activity.' },
+  { title: 'Screenless, lightweight design', description: 'Wear the lightweight band during workouts and sleep without a screen on your wrist.' },
+  { title: 'Heart rate and SpO2 tracking', description: 'Review heart rate and blood oxygen readings in the TFX Vital App.' },
+  { title: 'HRV, stress, and sleep insights', description: 'Follow heart rate variability, stress and sleep trends in one place.' },
+  { title: 'Recovery and metabolism insights', description: 'Review recovery insights alongside your nutrition and calorie goals.' },
+  { title: 'Steps, calories, and daily energy tracking', description: 'Follow your movement, walking distance and estimated calories burned.' },
+  { title: 'Meal photo calorie estimates', description: 'Capture or upload a meal photo for a calorie estimate. Portion sizes and ingredients can affect the result.' },
+  { title: 'Women’s wellness tracking', description: 'Review supported wellness features in the companion app.' },
+  { title: 'IP68 water and dust resistance', description: 'Designed for sweat, everyday splashes and light rain.' },
+  { title: 'Approximately 7–10 day battery life', description: 'Battery life varies with use, settings and syncing.' },
+  { title: 'Charging dock included', description: 'Use the supplied wireless dock to recharge the band.' },
+  { title: 'Five color options', description: 'Black, Silver, Pink, Blue, and White' },
 ];
+const TFX5_BAND_FEATURES = TFX5_BAND_CARDS.map(({ title, description }) =>
+  title === 'Five color options' ? `${title}: ${description}` : title
+);
 
 const TFX_SMART_BAND_DESCRIPTION =
   'Meet the FutureX TFX Smart Band, a light and slim fitness band for simple everyday activity, sleep, and wellness tracking. Sync it with your phone to review your day in one place. Its minimalist design fits work, workouts, travel, and home.';
@@ -3424,7 +3432,28 @@ export const ProductDetail: React.FC = () => {
     </div>
   );
   const arrangedProductInformation = isTfxV5Band ? tfx5ArrangedDescription : generalArrangedDescription;
-  const detailedProductFeatureHighlights = detailedProductContent ? (
+  const useFeatureGrid = ['fan', 'band', 'ring'].includes(productFamily);
+  const featureContent = detailedProductContent ?? (useFeatureGrid && product.slug !== productSlug
+    ? getProductDetailContent({ ...product, slug: productSlug })
+    : null);
+  const featureCards = !useFeatureGrid ? [] :
+    isTp09ProListing ? TP09_PRO_CARDS :
+    isStandardBand ? SMART_BAND_2208A_FEATURES :
+    isTfxV5Band || productSlug === 'tfx5-ai-smart-band' ? TFX5_BAND_CARDS :
+    getFeatureCards(
+      featureContent?.features ?? featureList,
+      { ...fanProfile?.specs, ...featureContent?.specs, ...product.specs, ...suppliedSpecs },
+      productFamily === 'fan'
+    );
+  const detailedProductFeatureHighlights = featureCards.length ? (
+    <ProductFeatureGrid
+      key={productSlug}
+      features={featureCards}
+      fanImage={isTp09ProListing ? tp09Cutout : undefined}
+      images={displayedImages}
+      family={productFamily}
+    />
+  ) : detailedProductContent ? (
     <ProductFeatureList features={detailedProductContent.highlights} />
   ) : null;
 

@@ -1,19 +1,37 @@
 import type { Product } from '../types';
 import { getTp09Model, TP09_PRO_DESCRIPTION } from './productOverviews.js';
 
-export const TP09_PRO_FEATURES = [
-  "One Fan. Every Season: Cooling airflow for warmer days and warm air for chilly evenings. Switch modes as the weather changes.",
-  "Smooth Airflow. Sleek Design: Enjoy bladeless airflow without exposed rotating fan blades, in a clean, modern tower.",
-  "Power Behind the Breeze: A BLDC motor running at up to 14,000 RPM keeps the airflow moving.",
-  "A Little Warmth Goes a Long Way: Switch to PTC ceramic heating when your space needs warm airflow.",
-  "Find Your Perfect Breeze: With 10 speed settings, choose a gentle flow or turn it up to suit your day.",
-  "Share the Breeze: Let 180° automatic oscillation sweep airflow across a wider area, rather than one fixed spot.",
-  "Stay Comfortable. Stay Seated: Adjust settings with the included remote, right from your sofa, desk or bedside.",
-  "Comfort at Your Fingertips: Make quick adjustments directly on the fan with its easy-to-reach touch panel.",
-  "Set the Time. Carry On: Choose an operating duration of up to 9 hours with the built-in timer.",
-  "Keep Your Space Calm: Low-noise operation brings comfortable airflow to reading time, work sessions and bedroom routines.",
-  "An Extra Layer of Protection: A built-in tip-over switch helps shut off the appliance if it tips over.",
-  "More Comfort. Less Clutter: A slim tower design fits into modern interiors while keeping your floor space open."
+const featureCopy = {
+  modes: "One Fan. Every Season: Cooling airflow for warmer days and warm air for chilly evenings. Switch modes as the weather changes.",
+  airflow: "Smooth Airflow. Sleek Design: Enjoy bladeless airflow without exposed rotating fan blades, in a clean, modern tower.",
+  motor: "Power Behind the Breeze: A BLDC motor running at up to 14,000 RPM keeps the airflow moving.",
+  heat: "A Little Warmth Goes a Long Way: Switch to PTC ceramic heating when your space needs warm airflow.",
+  speed: "Find Your Perfect Breeze: With 10 speed settings, choose a gentle flow or turn it up to suit your day.",
+  oscillation: "Share the Breeze: Let 180° automatic oscillation sweep airflow across a wider area, rather than one fixed spot.",
+  remote: "Stay Comfortable. Stay Seated: Adjust settings with the included remote, right from your sofa, desk or bedside.",
+  touch: "Comfort at Your Fingertips: Make quick adjustments directly on the fan with its easy-to-reach touch panel.",
+  timer: "Set the Time. Carry On: Choose an operating duration of up to 9 hours with the built-in timer.",
+  noise: "Keep Your Space Calm: Low-noise operation brings comfortable airflow to reading time, work sessions and bedroom routines.",
+  safety: "An Extra Layer of Protection: A built-in tip-over switch helps shut off the appliance if it tips over.",
+  tower: "More Comfort. Less Clutter: A slim tower design fits into modern interiors while keeping your floor space open."
+};
+
+export const TP09_PRO_FEATURES = Object.values(featureCopy);
+
+const highlight = (title: string, ...features: string[]) => ({
+  title,
+  description: features.map(text => text.slice(text.indexOf(':') + 1).trim()).join(' '),
+});
+
+export const TP09_PRO_CARDS = [
+  highlight('Bladeless airflow', featureCopy.airflow),
+  highlight('Hot & cool modes', featureCopy.modes),
+  highlight('10-speed control', featureCopy.speed),
+  highlight('180-degree oscillation', featureCopy.oscillation),
+  highlight('Remote & touch control', featureCopy.remote, featureCopy.touch),
+  highlight('PTC ceramic heating', featureCopy.heat),
+  highlight('9-hour timer', featureCopy.timer),
+  highlight('Modern tower design', featureCopy.tower),
 ];
 
 export const TP09_PRO_SPECS: Record<string, string> = {
@@ -128,7 +146,7 @@ export const getTp09Content = (product?: Pick<Product, 'name' | 'slug' | 'specs'
     careHtml: label(TP09_PRO_CARE_HTML),
     warrantyHtml: label(TP09_PRO_WARRANTY_HTML),
     features: TP09_PRO_FEATURES,
-    highlights: ['Bladeless airflow', 'Hot & cool modes', '10-speed control', '180-degree oscillation', 'Remote & touch control', 'PTC ceramic heating', '9-hour timer', 'Modern tower design'],
+    highlights: TP09_PRO_CARDS.map(card => card.title),
     specs: Object.fromEntries(Object.entries(TP09_PRO_SPECS).map(([key, value]) => [key, label(value)])),
     faqs: TP09_PRO_FAQS.map(({ q, a }) => ({ q: label(q), a: label(a) })),
   };

@@ -1,0 +1,399 @@
+import React, { useState } from 'react';
+
+const ink = '#314253';
+const blue = '#4096e2';
+const mint = '#21af95';
+const coral = '#f06c78';
+const gold = '#e9a33d';
+const violet = '#9173cf';
+
+function Spark({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+  return <g transform={`translate(${x} ${y}) scale(${size})`}>
+    <path className="fx-pulse" fill="currentColor" stroke="none" d="M0-12Q1-1 11 0Q1 1 0 12Q-1 1-11 0Q-1-1 0-12Z"/>
+  </g>;
+}
+
+function Device({ ring, color = ink }: { ring: boolean; color?: string }) {
+  return <g transform="rotate(-25 120 70)">
+    <ellipse cx="120" cy="70" rx="58" ry={ring ? 40 : 47} stroke="#233142" strokeWidth={ring ? 17 : 22}/>
+    <ellipse cx="120" cy="65" rx="58" ry={ring ? 40 : 47} stroke={color} strokeWidth={ring ? 14 : 19}/>
+    <path d={ring ? 'M62 65a58 40 0 0 1 98-29' : 'M62 65a58 47 0 0 1 98-34'} stroke="white" opacity=".55"/>
+    {ring ? <path d="M93 100q28 11 54 0" stroke="#fff" opacity=".48"/> :
+      <g transform="rotate(10 111 111)">
+        <rect x="74" y="97" width="86" height="31" rx="15" fill={color} stroke="#182633" strokeWidth="1.4"/>
+        <path d="M85 102h58" stroke="white" opacity=".55"/>
+        <circle cx="147" cy="113" r="2" fill={mint} stroke="none"/>
+      </g>}
+  </g>;
+}
+
+const finishes: Record<string, string> = {
+  black: '#2a303b', silver: '#b7c4d1', pink: '#efabba', blue: '#739cce',
+  white: '#fff', gold: '#ddba78', 'rose gold': '#d99e87',
+};
+
+function Finishes({ description, ring }: { description: string; ring: boolean }) {
+  const colors = [...new Set(description.toLowerCase().match(/\b(?:rose gold|black|silver|pink|blue|white|gold)\b/g))];
+  const [selected, setSelected] = useState(colors[0]);
+  return <div className="fx-finishes">
+    <svg viewBox="28 0 184 140" aria-hidden="true"><Device ring={ring} color={finishes[selected]}/></svg>
+    <div role="group" aria-label="Illustration colour">
+      {colors.map(color => <button key={color} type="button" aria-label={color} title={color}
+        aria-pressed={selected === color} onClick={() => setSelected(color)}>
+        <span style={{ backgroundColor: finishes[color] }}/>
+      </button>)}
+    </div>
+  </div>;
+}
+
+function Route() {
+  const path = 'M30 104H65Q78 104 78 91V67Q78 54 91 54H110Q123 54 123 67V79Q123 91 135 91H159Q174 91 174 76V57';
+  return <>
+    <g stroke="currentColor" opacity=".24" strokeWidth="1.5">
+      <path d="M8 37 94 15l56 20 74-17M8 72l52-13 66 53 101-25M9 111l67 16 78-14 68 13M47 27l6 34-20 55M109 20l-4 76-6 27M151 35l-9 77M202 24l-6 97"/>
+      <path d="M12 85Q65 42 122 72T225 46" strokeWidth="8"/>
+    </g>
+    <path d={path} stroke={mint} strokeWidth="6"/>
+    <path className="fx-route" d={path} pathLength="100" stroke="#a0ffe2" strokeWidth="4"/>
+    <circle cx="30" cy="104" r="6" fill="white" stroke={mint} strokeWidth="4"/>
+    <g className="fx-float"><path d="M174 60Q155 39 155 28a19 19 0 0 1 38 0q0 11-19 32" stroke="none" fill={coral}/><circle cx="174" cy="28" r="7" fill="white" stroke="none"/></g>
+  </>;
+}
+
+function Sports() {
+  return <>
+    <g stroke={ink} strokeWidth="5">
+      <g transform="rotate(-32 40 70)"><path d="M17 70h46M22 59v22M29 54v32M51 54v32M58 59v22"/></g>
+      <g stroke={blue} className="fx-float">
+        <circle cx="134" cy="33" r="8" fill={blue}/>
+        <path d="M96 62l13-15 20 6 13 17 15-10M128 55l-15 23 22 10-7 21m-15-31-17 17-21-9" strokeWidth="8"/>
+      </g>
+      <g strokeWidth="3"><circle cx="181" cy="87" r="14"/><circle cx="221" cy="87" r="14"/>
+        <path d="M181 87l13-23 9 23h-22m22 0 12-20h-23m29 20-10-32h-7m-16 6h12"/></g>
+    </g>
+    <path d="M63 114h65m-48 8h29M78 47h17m-29 9h19" stroke={blue} opacity=".45"/>
+  </>;
+}
+
+function Phone({ ai }: { ai: boolean }) {
+  return <>
+    <rect x="80" y="5" width="76" height="130" rx="16" fill="white" stroke={ink} strokeWidth="4"/>
+    <path d="M108 13h20m-22 114h24" stroke={ink} strokeWidth="3"/>
+    <circle cx="118" cy="48" r="19" stroke="#ebedf5" strokeWidth="7"/>
+    <circle className="fx-progress" cx="118" cy="48" r="19" stroke={mint} strokeWidth="7" pathLength="100" strokeDasharray="68 32"/>
+    <g className="fx-float">
+      <rect x="100" y="75" width="96" height="37" rx="10" fill={ai ? violet : blue} stroke="none"/>
+      <path d="M113 96l15-10 16 12 16-10 10 4 13-10" stroke="white" strokeWidth="3"/>
+    </g>
+    {ai ? <g color={violet}><Spark x={61} y={53} size={1.6}/><Spark x={42} y={34} size={.8}/><Spark x={177} y={34}/></g> :
+      <path d="M61 59q-10 10 0 20m-9-28q-18 18 0 36" stroke={blue} className="fx-pulse" strokeWidth="4"/>}
+  </>;
+}
+
+function Heart({ oxygen }: { oxygen: boolean }) {
+  const trace = 'M9 72h63l12-17 14 38 18-60 17 74 11-35h87';
+  return <>
+    <path className="fx-beat" d="M120 125 66 71C20 18 91-12 120 34 149-12 220 18 174 71Z" stroke="none" fill={coral}/>
+    <path d={trace} stroke={ink} opacity=".3" strokeWidth="5"/>
+    <path d={trace} pathLength="100" className="fx-route" stroke={oxygen ? blue : '#ffd6de'} strokeWidth="4"/>
+    {oxygen && <path d="M187 77q-14 19-14 27a14 14 0 0 0 28 0q0-8-14-27Z" fill={blue} stroke="white"/>}
+  </>;
+}
+
+function SleepChart() {
+  return <>
+    <g color={violet}>
+      <path d="M67 11a28 28 0 1 0 30 36Q64 51 67 11Z" fill="#bba3ea" stroke="none"/>
+      <Spark x={114} y={30}/><Spark x={144} y={14} size={.6}/><Spark x={186} y={38} size={.8}/>
+    </g>
+    {[22,35,49,33,61,43,29,49,25,20,42,64,33,47,18].map((h,i) =>
+      <rect key={i} className="fx-column" style={{ animationDelay: `-${i * .21}s` }} x={22+i*14} y={118-h} width="8" height={h} rx="4" fill={i%3 ? violet : blue} stroke="none"/>)}
+    <path d="M20 82Q47 56 77 66T139 64T220 60" stroke={ink} strokeWidth="2.5"/>
+    <circle cx="139" cy="64" r="5" fill="white" stroke={violet} strokeWidth="3"/>
+  </>;
+}
+
+function Activity({ recovery }: { recovery: boolean }) {
+  return <>
+    {(recovery ? [mint] : [coral, mint, blue]).map((color,i) => <g key={color} transform="rotate(-90 120 70)" stroke={color} strokeWidth="10">
+      <circle cx="120" cy="70" r={55-i*15} opacity=".14"/>
+      <circle className="fx-progress" cx="120" cy="70" r={55-i*15} pathLength="100" strokeDasharray={`${84-i*17} 100`} style={{ animationDelay: `-${i}s` }}/>
+    </g>)}
+    {recovery ? <g strokeWidth="3">
+      <path d="M119 95Q80 92 89 50Q128 55 119 95" stroke="none" fill="#91d8c7"/>
+      <path d="M119 95Q106 54 152 39Q163 87 119 95" stroke="none" fill={mint}/>
+      <path d="M119 97l-17-27m17 27 20-35" stroke="white"/>
+      <path d="M127 51 113 68h9l-5 13 16-19h-10Z" stroke={gold} fill={gold}/>
+    </g> :
+      <path d="M115 70h10m-5-5 5 5-5 5" stroke={ink} strokeWidth="3"/>}
+  </>;
+}
+
+function Meal() {
+  return <>
+    <circle cx="120" cy="70" r="53" fill="white" stroke="#ced9dd" strokeWidth="4"/>
+    <circle cx="120" cy="70" r="42" stroke="#e4ecf1"/>
+    <g stroke="none"><path d="M114 33a38 38 0 0 0 0 74Z" fill="#7cc7a8"/><path d="M122 32a38 38 0 0 1 36 34h-36Z" fill="#f4c36e"/>
+      {[133,149,136].map((x,i)=><circle key={i} cx={x} cy={79+i*8} r="8" fill={coral}/>)}</g>
+    <path d="M42 39V15h24m108 0h24v24m0 62v24h-24m-108 0H42v-24" stroke={ink} strokeWidth="4"/>
+    <path className="fx-scan" d="M50 70h140" stroke={blue} strokeWidth="3"/>
+  </>;
+}
+
+function Wellness() {
+  return <g stroke="none">
+    {Array.from({length: 9}, (_,i) => <ellipse key={i} transform={`rotate(${40*i} 120 70)`} cx="120" cy="41" rx="14" ry="31" fill={i%2 ? '#bf90e3' : '#f59eb5'} opacity=".78"/>)}
+    <circle cx="120" cy="70" r="20" fill="white"/>
+    <path className="fx-beat" d="M120 81l-10-10c-9-12 5-17 10-9 5-8 19-3 10 9Z" fill={coral}/>
+  </g>;
+}
+
+function Power({ dock, ring }: { dock: boolean; ring: boolean }) {
+  return dock ? <>
+    <ellipse cx="120" cy="115" rx="70" ry="15" fill="#c4cdd6" stroke="none"/>
+    <ellipse cx="120" cy="109" rx="70" ry="15" fill="white" stroke="#a8b7c4"/>
+    <ellipse cx="120" cy="108" rx="39" ry="7" fill="#e9f9f3" stroke={mint} className="fx-pulse"/>
+    <g className="fx-float"><g transform="translate(51 7) scale(.58)"><Device ring={ring}/></g></g>
+    <path d="M176 37l-14 21h11l-4 17 17-25h-11Z" stroke={mint} fill={mint}/>
+  </> : <>
+    <rect x="39" y="33" width="153" height="74" rx="17" stroke={ink} strokeWidth="4"/>
+    <path d="M202 60v20" stroke={ink} strokeWidth="8"/>
+    {Array.from({length:5},(_,i)=><rect key={i} className="fx-cell" x={49+27*i} y="43" width="24" height="54" rx="6" fill={mint} stroke="none" style={{animationDelay: `-${(5-i)*.4}s`}}/>)}
+    <path d="M122 46 101 75h14l-6 19 22-29h-14Z" fill="white" stroke="white"/>
+  </>;
+}
+
+function Water({ oxygen }: { oxygen: boolean }) {
+  return <>
+    <path d="M120 12Q83 60 83 77a37 37 0 1 0 74 0Q157 60 120 12Z" stroke="none" fill={oxygen ? coral : blue}/>
+    <path d="M95 78q1 16 16 22" stroke="white" strokeWidth="5"/>
+    {oxygen ? <g className="fx-float" fill="white" stroke={blue} strokeWidth="3">
+      <circle cx="156" cy="53" r="16"/><circle cx="179" cy="26" r="9"/><circle cx="180" cy="76" r="6"/>
+    </g> : <>
+      <ellipse className="fx-pulse" cx="120" cy="112" rx="81" ry="15" stroke={blue}/>
+      <path d="M57 40l-7 16m24-32-4 9m121 1-7 17m-8 12-4 9" stroke="#98c8f9" strokeWidth="5" className="fx-float"/>
+    </>}
+  </>;
+}
+
+function Touch({ ring, title }: { ring: boolean; title: string }) {
+  return <>
+    {ring ? <g transform="translate(-11 -3)"><Device ring/></g> :
+      <rect x="46" y="22" width="148" height="96" rx="19" stroke={ink} fill="white" strokeWidth="4"/>}
+    <g stroke={blue} strokeWidth="3">
+      <circle cx="136" cy="44" r="10" fill="white"/>
+      <circle cx="136" cy="44" r="21" className="fx-pulse"/>
+      {/double/i.test(title) && <circle cx="136" cy="44" r="31" className="fx-pulse"/>}
+    </g>
+    <path className={/long press/i.test(title) ? '' : 'fx-float'} d="M127 92V46a9 9 0 0 1 18 0v27l25 6q13 3 11 19l-6 29h-47l-27-33q-5-14 10-12Z" fill="white" stroke={ink} strokeWidth="3"/>
+  </>;
+}
+
+function FanDetail({ kind }: { kind: string }) {
+  if (kind === 'filter') return <>
+    {[0,1,2].map(i=><g transform={`translate(0 ${i*29})`} key={i}>
+      <path d="M49 40l71-27 71 27-71 28Z" stroke={i===2 ? mint : blue} fill="white"/>
+      <path d="M73 40l47-18 47 18-47 18Z" fill={i===2 ? '#97e4d1':'#abd7fd'} stroke="none"/>
+    </g>)}
+    <path className="fx-route" pathLength="100" d="M120 1v138" stroke={ink} strokeWidth="5"/>
+  </>;
+  if (kind === 'motor') return <>
+    <circle cx="120" cy="70" r="56" stroke={ink} strokeWidth="8"/>
+    <circle className="fx-spin" cx="120" cy="70" r="38" stroke={gold} strokeWidth="19" strokeDasharray="6 14"/>
+    <circle cx="120" cy="70" r="16" fill="white" stroke={ink} strokeWidth="7"/>
+  </>;
+  if (kind === 'quiet') return <>
+    {Array.from({length:25},(_,i)=>{
+      const h = 4 + Math.sin(i * 2) ** 2 * (24-i) * 1.7;
+      return <path key={i} className="fx-pulse" style={{animationDelay: `-${i*.13}s`}} d={`M${24+8*i} ${70-h}v${2*h}`} stroke={blue} strokeWidth="4"/>;
+    })}
+  </>;
+  if (kind === 'sliders') return <>
+    {[74,157,108].map((x,i)=><g key={i} transform={`translate(0 ${34+i*36})`}>
+      <path d="M40 0h160" stroke="#cedae5" strokeWidth="8"/><path d={`M40 0H${x}`} stroke={blue} strokeWidth="8"/>
+      <circle cx={x} r="11" stroke={ink} fill="white" strokeWidth="3"/>
+    </g>)}
+  </>;
+  return <>
+    <ellipse cx="120" cy="125" rx="56" ry="8" fill="#ccd6df" stroke="none"/>
+    <rect x="100" y="9" width="40" height="79" rx="20" stroke={ink} strokeWidth="8"/>
+    <rect x="98" y="90" width="44" height="32" rx="6" fill="white" stroke={ink}/>
+    <path d="M111 100h18m-18 6h18m-18 6h18" stroke="#c2cdd9"/>
+    <g color={blue}><Spark x={165} y={30}/><Spark x={78} y={83} size={.7}/></g>
+  </>;
+}
+
+export type SceneKind = 'gps' | 'sports' | 'phone' | 'heart' | 'trend' | 'sleep' | 'recovery' | 'activity'
+  | 'camera' | 'wellness' | 'battery' | 'charge' | 'water' | 'oxygen' | 'touch' | 'colors' | 'design'
+  | 'ring' | 'temperature' | 'connected' | 'mood' | 'filter' | 'motor' | 'quiet' | 'sliders' | 'tower'
+  | 'clean' | 'home' | 'safety' | 'display' | 'default'
+
+  | 'screen' | 'gesture' | 'hold' | 'pair' | 'plasma' | 'tilt' | 'lock' | 'wall' | 'material'
+  | 'trio' | 'feather' | 'circulate' | 'enclosed' | 'interior' | 'panel';
+
+function RingDisplay() {
+  return <>
+    <g transform="rotate(-14 120 70)">
+      <ellipse cx="120" cy="68" rx="76" ry="42" stroke="#738699" strokeWidth="21"/>
+      <path d="M44 65a76 42 0 0 0 152 0" stroke="#152033" strokeWidth="34"/>
+      <path d="M44 78a76 42 0 0 0 152 0" stroke="#8699ae" strokeWidth="2"/>
+      <path d="M99 101q-9-10-14 0-3 6 14 13 16-9 14-15-5-8-14 2" stroke="none" fill={coral} className="fx-beat"/>
+      <path d="M123 108h7l5-9 8 13 5-10 8-2" stroke="#91f5e5" strokeWidth="3"/>
+    </g>
+    <g color={blue}><Spark x={32} y={41}/><Spark x={196} y={19} size={.65}/></g>
+  </>;
+}
+
+function Gesture({ hold }: { hold: boolean }) {
+  return <>
+    <g transform="translate(-30 13) scale(.83)"><Device ring/></g>
+    {hold ? <g transform="translate(179 65)">
+      <circle r="34" stroke={blue} opacity=".2" strokeWidth="6"/>
+      <circle r="34" className="fx-progress" stroke={blue} pathLength="100" strokeDasharray="78 22" strokeWidth="6"/>
+      <path d="M0-18V0l11 9" stroke={ink} strokeWidth="4"/>
+    </g> : <g className="fx-float" stroke={blue} strokeWidth="5">
+      <path d="M147 44l23 24-23 24m32-48 23 24-23 24"/>
+    </g>}
+  </>;
+}
+
+function Construction({ kind }: { kind: SceneKind }) {
+  switch (kind) {
+    case 'material': return <g transform="translate(120 70) rotate(-15)">
+      {['#33465c', '#95a8ba', '#dae4ed'].map((fill,i) => <g key={fill} transform={`translate(0 ${25-i*22})`}>
+        <path d="M-78-12 27-26 77-3V8L-24 26-78 1Z" fill={ink}/>
+        <path d="M-78-12 27-26 77-3-24 15Z" fill={fill} stroke="#f8fbff" strokeWidth="1"/>
+      </g>)}
+      <g color={blue}><Spark x={51} y={-47}/></g>
+    </g>;
+    case 'feather': return <g transform="rotate(32 120 70)">
+      <path d="M119 121C69 100 88 27 133 7Q162 48 150 72L132 87l14-4q-4 23-27 38" fill="#accacb"/>
+      <path d="M116 132l14-100m-9 65-16-31m20 7 16-25" stroke="#35787c" strokeWidth="3"/>
+    </g>;
+    case 'pair': return <>
+      <g stroke={ink} strokeWidth="3" fill="white">
+        <rect x="32" y="22" width="56" height="96" rx="11"/>
+        <rect x="152" y="22" width="56" height="96" rx="11"/>
+        <path d="M50 108h20m100-77h20"/>
+      </g>
+      <path d="M83 61h73l-9-9m9 27H83l9 9" stroke={mint} strokeWidth="4" className="fx-pulse"/>
+    </>;
+    case 'tilt': return <>
+      <g transform="rotate(31 120 98)">
+        <rect x="100" y="11" width="40" height="88" rx="20" stroke={ink} strokeWidth="9"/>
+        <rect x="100" y="11" width="40" height="88" rx="20" stroke="white" strokeWidth="2"/>
+      </g>
+      <path d="M102 97q18 10 36 0v26h-36Z" fill="#a1afb9"/>
+      <path d="M88 125h64" stroke={ink} strokeWidth="8"/>
+      <path d="M36 101a84 84 0 0 1 168 0" stroke={blue} strokeDasharray="1 7" strokeWidth="4"/>
+      <path d="M27 91l9 11 10-11m148 0 10 11 9-11" stroke={blue} strokeWidth="3"/>
+    </>;
+    case 'lock': return <>
+      <ellipse cx="120" cy="105" rx="84" ry="20" stroke="#9cb0c0" strokeWidth="8"/>
+      <path d="M99 53V36a21 21 0 0 1 42 0v17" stroke={ink} strokeWidth="8"/>
+      <rect x="84" y="49" width="72" height="53" rx="12" fill={mint}/>
+      <path d="M120 70v13" stroke="white" strokeWidth="7"/>
+    </>;
+    case 'plasma': return <>
+      {Array.from({length: 16}, (_,i) => {
+        const x = 120 + Math.cos(i * 2.4) * (18+5*i);
+        const y = 70 + Math.sin(i * 2.4) * (16+2.9*i);
+        return <g key={i} transform={`translate(${x} ${y})`}>
+          <circle className="fx-pulse" style={{animationDelay: `-${i*.26}s`}} r={i%3+8} fill={i%2 ? blue : violet}/>
+          <path d={i%2 ? 'M-4 0h8M0-4v8' : 'M-4 0h8'} stroke="white"/>
+        </g>;
+      })}
+    </>;
+    case 'trio': return <>
+      <g strokeWidth="7">
+        <circle cx="90" cy="85" r="42" stroke={mint}/>
+        <circle cx="150" cy="85" r="42" stroke={blue}/>
+        <circle cx="120" cy="54" r="42" stroke={violet}/>
+      </g>
+      <path d="M111 59h17l-10 11q18-1 9 12-7 6-17 0" stroke={ink} strokeWidth="4"/>
+    </>;
+    default: return <g stroke={blue} strokeWidth="6">
+      <path d="M45 59Q109-16 194 54l-5-25m5 25-28 3M195 84Q131 159 46 89l5 25m-5-25 28-3"/>
+      <path d="M81 70h81" stroke={mint} className="fx-route" pathLength="100"/>
+    </g>;
+  }
+}
+
+type Props = { kind: SceneKind; title: string; description: string; family: string };
+
+function Scene({ kind, title, family }: Props) {
+  const ring = family === 'ring';
+  switch (kind) {
+    case 'screen': return <RingDisplay/>;
+    case 'gesture': case 'hold': return <Gesture hold={kind === 'hold'}/>;
+    case 'pair': case 'plasma': case 'tilt': case 'lock': case 'material':
+    case 'trio': case 'feather': case 'circulate': return <Construction kind={kind}/>;
+    case 'gps': return <Route/>;
+    case 'sports': return <Sports/>;
+    case 'phone': return <Phone ai={/\bAI\b/i.test(title)}/>;
+    case 'heart': return <Heart oxygen={/spo2/i.test(title)}/>;
+    case 'trend':
+      if (/sleep/i.test(title)) return <SleepChart/>;
+      return <>
+        <path d="M32 25v90m64-90v90m102-90v90" stroke="#acbadb" strokeDasharray="3 6"/>
+        <path className="fx-trace-line" d="M5 74h13l6-13 8 31 9-56 9 38h26l8-11 6 20 6-44 9 35h66l9-18 9 38 9-66 8 46h29" stroke="#a4e3f7" strokeWidth="3"/>
+        <path d="M39 16h50m14 0h88" stroke="#bca2ff" strokeWidth="3"/>
+      </>;
+    case 'enclosed': return <>
+      <path d="M120 8 63 30v33q0 42 57 69 57-27 57-69V30Z" fill="#d6e7f5" stroke={blue} strokeWidth="3"/>
+      <rect x="103" y="34" width="34" height="67" stroke={ink} strokeWidth="7" rx="17"/>
+      <path d="M111 48v36m18-36v36" stroke={blue} className="fx-pulse"/>
+    </>;
+    case 'interior': return <>
+      <path d="M28 120V15h184v105H28Z" stroke="#b3c4d2"/>
+      <rect x="70" y="26" width="100" height="22" rx="7" stroke={ink} fill="white"/>
+      <rect x="62" y="78" width="116" height="31" rx="8" fill="#98b2b5"/>
+      <path d="M56 96v13h128V96" stroke="#507a7e" strokeWidth="12"/>
+    </>;
+    case 'panel': return <>
+      <rect x="25" y="40" width="190" height="60" rx="30" fill={ink}/>
+      <path d="M53 70h20m94 0h20m-10-10v20" stroke="white" strokeWidth="4"/>
+      <path className="fx-pulse" d="M120 55v14m-9-9a16 16 0 1 0 18 0" stroke="#8cf0cc" strokeWidth="4"/>
+    </>;
+    case 'sleep': return <SleepChart/>;
+    case 'recovery': return <Activity recovery/>;
+    case 'activity': return <Activity recovery={false}/>;
+    case 'camera': return <Meal/>;
+    case 'wellness': return <Wellness/>;
+    case 'charge': case 'battery': return <Power dock={kind==='charge'} ring={ring}/>;
+    case 'water': case 'oxygen': return <Water oxygen={kind==='oxygen'}/>;
+    case 'touch': return <Touch ring={ring} title={title}/>;
+    case 'temperature': return <>
+      <path d="M104 83V28a16 16 0 0 1 32 0v55a27 27 0 1 1-32 0Z" stroke={ink} strokeWidth="4" fill="white"/>
+      <circle cx="120" cy="104" r="18" fill={coral} stroke="none"/>
+      <path className="fx-column" d="M120 105V39" stroke={coral} strokeWidth="13"/>
+      <path d="M151 28h18m-18 16h9m-9 16h18m-18 16h9" stroke={ink} strokeWidth="3"/>
+    </>;
+    case 'connected': return <>
+      <path d="M84 37l65 64-30 25V14l30 25-65 64" stroke={blue} strokeWidth="7"/>
+      <path d="M65 43q-21 27 0 54m-17-68q-31 41 0 82m127-68q21 27 0 54m17-68q31 41 0 82" stroke={blue} strokeWidth="4" className="fx-pulse"/>
+    </>;
+    case 'mood': return <>
+      <circle cx="120" cy="70" r="52" stroke="none" fill="#ffdb86"/>
+      <path d="M100 58v5m40-5v5m-42 17q22 27 44 0" stroke={ink} strokeWidth="6"/>
+      <g color={gold}><Spark x={53} y={38}/><Spark x={190} y={88}/></g>
+    </>;
+    case 'wall': case 'ring': case 'design':
+      if (family !== 'fan') return <><Device ring={ring}/><g color={blue}><Spark x={182} y={25}/><Spark x={57} y={108}/></g></>;
+      if (/wall/i.test(title)) return <><path d="M40 24h160v93H40Z" stroke="#ccd7df"/><rect x="54" y="36" width="132" height="35" rx="9" fill="white" stroke={ink}/><path d="M66 60h108M80 80l-6 20m46-20v20m40-20 6 20" stroke={blue} strokeWidth="4"/></>;
+      return <FanDetail kind="tower"/>;
+    case 'safety': return <><path d="M120 10 68 31v28q0 46 52 70 52-24 52-70V31Z" fill="#dcf3ee" stroke={mint} strokeWidth="4"/><path d="M97 67l17 17 31-35" stroke={mint} strokeWidth="8"/></>;
+    case 'display': return <><rect x="43" y="25" width="154" height="90" rx="16" fill={ink}/><path d="M66 80h20l15-28 21 42 22-40 13 26h16" stroke="#a7dcff" strokeWidth="5" className="fx-pulse"/></>;
+    case 'home': return <path d="M55 69 120 14l65 55m-114-9v65h33V85h32v40h33V60" stroke={blue} strokeWidth="6"/>;
+    case 'clean': return <g color={blue}><Spark x={120} y={68} size={4}/><Spark x={174} y={34} size={1.6}/><Spark x={60} y={100} size={1.3}/></g>;
+    case 'default': return <g color={mint}><Spark x={120} y={70} size={4}/></g>;
+    default: return <FanDetail kind={kind}/>;
+  }
+}
+
+export function FeatureScene(props: Props) {
+  if (props.kind === 'colors') return <Finishes description={props.description} ring={props.family === 'ring'}/>;
+  return <svg className="fx-scene" data-symbol={props.kind} viewBox="0 0 240 140" aria-hidden="true">
+    <Scene {...props}/>
+  </svg>;
+}

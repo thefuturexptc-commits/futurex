@@ -1,6 +1,19 @@
 export const SMART_BAND_2208A_SLUG = 'tfx-smart-band';
 export { SMART_BAND_2208A_TITLE } from './catalogProductCopy.js';
 
+export const SMART_BAND_2208A_FEATURES = [
+  { title: 'Heart Rate Monitoring', description: 'Track your heart rate and review daily trends through the JClWear app.' },
+  { title: 'SpO2 Blood Oxygen Monitoring', description: 'Check blood oxygen readings using the app-supported measurement function.' },
+  { title: 'HRV & Stress Monitoring', description: 'Understand heart rate variability and stress-related wellness indicators.' },
+  { title: 'Sleep Tracking', description: 'Review your sleep patterns and build awareness of your nightly routine.' },
+  { title: 'Skin Temperature Monitoring', description: 'Measure skin temperature through the connected smartphone application.' },
+  { title: 'Steps, Calories & Distance Tracking', description: 'Monitor movement, estimated calories burned and walking distance.' },
+  { title: 'Screenless Fitness Band', description: 'Enjoy a lightweight, minimalist design without a conventional display.' },
+  { title: 'Bluetooth 5.0 Connectivity', description: 'Connect your fitness tracker to a compatible smartphone through the JClWear app.' },
+  { title: 'IP68 Water Resistance', description: 'Designed to withstand everyday splashes, sweat and light rain.' },
+  { title: 'Long Battery Life', description: 'Get approximately 7–10 days of use from the rechargeable 95mAh battery, depending on usage.' },
+];
+
 export const SMART_BAND_2208A_DESCRIPTION_HTML = `
   <h2>Screenless fitness and wellness tracking</h2>
   <p><strong>Track Smarter. Stay Active. Understand Your Wellness.</strong></p>
@@ -13,16 +26,7 @@ export const SMART_BAND_2208A_DESCRIPTION_HTML = `
   <h2>Key Features</h2>
   <h3>Smart Fitness Tracking for Everyday Wellness</h3>
   <ul>
-    <li><strong>Heart Rate Monitoring:</strong> Track your heart rate and review daily trends through the JClWear app.</li>
-    <li><strong>SpO2 Blood Oxygen Monitoring:</strong> Check blood oxygen readings using the app-supported measurement function.</li>
-    <li><strong>HRV &amp; Stress Monitoring:</strong> Understand heart rate variability and stress-related wellness indicators.</li>
-    <li><strong>Sleep Tracking:</strong> Review your sleep patterns and build awareness of your nightly routine.</li>
-    <li><strong>Skin Temperature Monitoring:</strong> Measure skin temperature through the connected smartphone application.</li>
-    <li><strong>Steps, Calories &amp; Distance Tracking:</strong> Monitor movement, estimated calories burned and walking distance.</li>
-    <li><strong>Screenless Fitness Band:</strong> Enjoy a lightweight, minimalist design without a conventional display.</li>
-    <li><strong>Bluetooth 5.0 Connectivity:</strong> Connect your fitness tracker to a compatible smartphone through the JClWear app.</li>
-    <li><strong>IP68 Water Resistance:</strong> Designed to withstand everyday splashes, sweat and light rain.</li>
-    <li><strong>Long Battery Life:</strong> Get approximately 7–10 days of use from the rechargeable 95mAh battery, depending on usage.</li>
+${SMART_BAND_2208A_FEATURES.map(({title, description}) => `    <li><strong>${title.replaceAll('&', '&amp;')}:</strong> ${description}</li>`).join('\n')}
   </ul>
   <h2>The FutureX TFX 2208A Smart Band</h2>
   <h3>Smart Wellness Tracking. Minimalist Design.</h3>
