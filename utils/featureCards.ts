@@ -43,3 +43,41 @@ export function getFeatureCards(features: string[], specs: Record<string, unknow
   };
   return cards.sort((a, b) => priority(a) - priority(b));
 }
+
+/**
+ * Creates a model-specific fan story from the supplied feature list. The
+ * content remains product data driven. The identity only changes ordering and
+ * removes broad catalogue boilerplate from the first view.
+ */
+export function getFanShowcaseCards(
+  features: string[],
+  specs: Record<string, unknown>,
+  identity: string,
+): FeatureCard[] {
+  const cards = getFeatureCards(features, specs, true);
+  const text = identity.toLowerCase();
+  const priorityPatterns: RegExp[] = text.includes('airwall') || text.includes('4319')
+    ? [/hot.*cool/i, /wall mount/i, /ceramic heat/i, /airflow/i, /remote/i, /anti.fire|abs/i, /noise/i, /design/i]
+    : text.includes('luxair') || text.includes('tp12')
+      ? [/3.in.1/i, /hepa|filtration/i, /plasma/i, /speed/i, /remote|touch/i, /quiet/i, /luxury|design/i]
+      : text.includes('pureair') || text.includes('3.in.1')
+        ? [/3.in.1/i, /filtration|purif/i, /led|display/i, /airflow/i, /remote/i, /oscillat/i, /quiet/i]
+        : text.includes('breeze') || text.includes('tp02.plus')
+          ? [/bladeless airflow/i, /bldc|motor/i, /speed/i, /quiet/i, /oscillat/i, /tower|design/i]
+          : text.includes('q8') || text.includes('advance')
+            ? [/hot.*cool/i, /ceramic heat/i, /71.?°|oscillat/i, /180.?°|head/i, /lock/i, /remote|touch/i, /quiet/i]
+            : text.includes('qg830') || text.includes('10x')
+              ? [/hot.*cool/i, /bladeless airflow/i, /brushless|motor/i, /speed/i, /ceramic heat/i, /digital|control/i, /oscillat/i]
+              : [/hot.*cool/i, /bladeless airflow/i, /speed/i, /ceramic heat/i, /oscillat/i, /remote|touch/i, /timer/i, /tower|design/i];
+
+  const boilerplate = /^(home & office use|easy maintenance|bladeless design)$/i;
+  const usable = cards.filter(card => !boilerplate.test(card.title));
+  const rank = (card: FeatureCard) => {
+    const index = priorityPatterns.findIndex(pattern => pattern.test(card.title));
+    return index < 0 ? priorityPatterns.length : index;
+  };
+  const deduped = usable.filter((card, index, list) =>
+    list.findIndex(candidate => candidate.title.toLowerCase() === card.title.toLowerCase()) === index
+  );
+  return deduped.sort((a, b) => rank(a) - rank(b));
+}

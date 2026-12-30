@@ -384,7 +384,19 @@ function Scene({ kind, title, family, productImage }: Props) {
     </>;
     case 'wall': case 'ring': case 'design':
       if (family !== 'fan') return <><Device ring={ring}/><g color={blue}><Spark x={182} y={25}/><Spark x={57} y={108}/></g></>;
-      if (/wall/i.test(title)) return <><path d="M40 24h160v93H40Z" stroke="#ccd7df"/><rect x="54" y="36" width="132" height="35" rx="9" fill="white" stroke={ink}/><path d="M66 60h108M80 80l-6 20m46-20v20m40-20 6 20" stroke={blue} strokeWidth="4"/></>;
+      if (/wall/i.test(title)) return productImage ? <>
+        <path d="M27 20h186M27 120h186" stroke="#b9c8d3" strokeWidth="3"/>
+        <path d="M46 37h22m-11-11v22m126-11h22m-11-11v22" stroke={blue} strokeWidth="3"/>
+        <image href={productImage} x="38" y="4" width="164" height="132" preserveAspectRatio="xMidYMid meet"/>
+        <path className="fx-pulse" d="M190 52q22 18 0 36m13-48q31 30 0 60" stroke="#9ed8ff" strokeWidth="2"/>
+      </> : <>
+        <path d="M24 18h192v104H24Z" fill="#f8fafc" stroke="#c7d4df" strokeWidth="2"/>
+        <path d="M108 79V57h24v22m-34 0h44" stroke="#778b9d" strokeWidth="5"/>
+        <rect x="78" y="30" width="84" height="68" rx="21" fill="#e9f1f6" stroke="#344a5d" strokeWidth="3"/>
+        <rect x="91" y="42" width="58" height="44" rx="16" fill="white" stroke={blue} strokeWidth="3"/>
+        <path d="M155 50q27 12 0 27m12-35q38 21 0 43" stroke="#8fd5ff" strokeWidth="2" className="fx-pulse"/>
+        <circle cx="120" cy="64" r="4" fill={mint} stroke="none"/>
+      </>;
       return <FanDetail kind="tower"/>;
     case 'safety': return <><path d="M120 10 68 31v28q0 46 52 70 52-24 52-70V31Z" fill="#dcf3ee" stroke={mint} strokeWidth="4"/><path d="M97 67l17 17 31-35" stroke={mint} strokeWidth="8"/></>;
     case 'display': return <><rect x="43" y="25" width="154" height="90" rx="16" fill={ink}/><path d="M66 80h20l15-28 21 42 22-40 13 26h16" stroke="#a7dcff" strokeWidth="5" className="fx-pulse"/></>;

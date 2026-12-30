@@ -8,7 +8,7 @@ type Visual = SceneKind | 'flow' | 'mode' | 'speed' | 'sweep' | 'controls' | 'he
 type Feature = FeatureCard & { visual?: Visual };
 
 const patterns: [RegExp, Visual][] = [
-  [/^bladeless design$/i, 'enclosed'], [/modern wall mount/i, 'interior'], [/user-friendly controls/i, 'panel'],
+  [/^bladeless design$/i, 'enclosed'], [/modern wall mount|wall[ -]?mount/i, 'wall'], [/user-friendly controls/i, 'panel'],
   [/oled|smart touch display/i, 'screen'], [/double tap|navigation/i, 'screen'],
   [/long press/i, 'hold'], [/android|compatibility/i, 'pair'],
   [/plasma/i, 'plasma'], [/adjustable head/i, 'tilt'], [/locking base/i, 'lock'],
@@ -152,6 +152,13 @@ function Illustration({ feature, fanImage, preview, family, model, productImage 
         <circle cx="32" cy="84" r="5"/><path d="M32 81v3l2 1"/>
         <path className="fx-pulse" stroke="#397ab8" d="M59 27q6 5 2 12m4-17q10 8 5 20"/>
       </g>
+      <g transform="translate(130 25)" strokeWidth="1.5">
+        <rect x="0" y="0" width="48" height="68" rx="9" fill="white" stroke="#9aa7b1"/>
+        <rect x="8" y="9" width="32" height="28" rx="5" fill="#edf7fc" stroke="#397ab8"/>
+        <circle className="fx-pulse" cx="24" cy="23" r="6" stroke="#397ab8"/>
+        <path d="M24 43v12m-6-6h12" stroke="#536573"/>
+        <path className="fx-pulse" d="M49 14q10 8 0 16m5-22q16 14 0 28" stroke="#397ab8"/>
+      </g>
       {fanImage && <image href={fanImage} x="84" y="-334" width="118" height="440"/>}
       {fanImage && <g className="fx-pulse" stroke="#397ab8" strokeWidth="1.5">
         <circle cx="143" cy="95" r="9"/><circle cx="143" cy="95" r="14" opacity=".5"/>
@@ -270,14 +277,14 @@ export function ProductFeatureGrid({ features, fanImage, images = [], family = '
   return <div className="fx-showcase">
     <ul ref={grid} className="fx-bento" data-family={family} data-hero={hero} data-arranged={columns ? true : undefined} data-linked={linked || undefined} data-hot={hot}>
       {visible.map((feature, index) => {
-        const illustrationFanImage = fanImage || (index === 0 ? undefined : images[0]);
-        const illustration = <Illustration feature={feature} family={family} fanImage={illustrationFanImage} preview={preview} model={wearableModel} productImage={images[0]} />;
+        const illustrationFanImage = family === 'fan' ? undefined : (fanImage || (index === 0 ? undefined : images[0]));
+        const illustration = <Illustration feature={feature} family={family} fanImage={illustrationFanImage} preview={preview} model={wearableModel} productImage={family === 'fan' ? undefined : images[0]} />;
         const kind = visualFor(feature);
         const width = columns?.[index];
         return <li key={feature.title + index} data-kind={kind} data-span={width}
           style={width ? { '--span': width } as React.CSSProperties : undefined}>
           <div className="fx-art">
-            {index === 0 && !fanImage
+            {index === 0 && !fanImage && family !== 'fan'
               ? <ProductPreview key={images[0]} images={images} family={family}>{illustration}</ProductPreview>
               : illustration}
           </div>

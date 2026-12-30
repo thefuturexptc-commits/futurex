@@ -17,7 +17,7 @@ import { ReviewPhotos } from '../components/ReviewPhotos';
 import { BandAppShowcase } from '../components/BandAppShowcase';
 import { ProductFeatureList, ProductSpecifications } from '../components/ProductDetailsSections';
 import tp09Cutout from '../assets/images/fan-hero-tp09-cutout.webp';
-import { getFeatureCards } from '../utils/featureCards';
+import { getFanShowcaseCards, getFeatureCards } from '../utils/featureCards';
 import { ProductFeatureGrid } from '../components/ProductFeatureGrid';
 import { getProductFallbackImage } from '../utils/productImages';
 import { ProductCard } from '../components/ProductCard';
@@ -3440,10 +3440,14 @@ export const ProductDetail: React.FC = () => {
     isTp09ProListing ? TP09_PRO_CARDS :
     isStandardBand ? SMART_BAND_2208A_FEATURES :
     isTfxV5Band || productSlug === 'tfx5-ai-smart-band' ? TFX5_BAND_CARDS :
-    getFeatureCards(
+    productFamily === 'fan' ? getFanShowcaseCards(
       featureContent?.features ?? featureList,
       { ...fanProfile?.specs, ...featureContent?.specs, ...product.specs, ...suppliedSpecs },
-      productFamily === 'fan'
+      `${product.slug || ''} ${product.name || ''}`,
+    ) : getFeatureCards(
+      featureContent?.features ?? featureList,
+      { ...fanProfile?.specs, ...featureContent?.specs, ...product.specs, ...suppliedSpecs },
+      false
     );
   const detailedProductFeatureHighlights = featureCards.length ? (
     <ProductFeatureGrid
