@@ -89,23 +89,25 @@ function Phone({ ai }: { ai: boolean }) {
 function Heart({ oxygen }: { oxygen: boolean }) {
   const trace = 'M9 72h63l12-17 14 38 18-60 17 74 11-35h87';
   return <>
-    <path className="fx-beat" d="M120 125 66 71C20 18 91-12 120 34 149-12 220 18 174 71Z" stroke="none" fill={coral}/>
-    <path d={trace} stroke={ink} opacity=".3" strokeWidth="5"/>
-    <path d={trace} pathLength="100" className="fx-route" stroke={oxygen ? blue : '#ffd6de'} strokeWidth="4"/>
-    {oxygen && <path d="M187 77q-14 19-14 27a14 14 0 0 0 28 0q0-8-14-27Z" fill={blue} stroke="white"/>}
+    <rect x="20" y="20" width="200" height="100" rx="18" fill="#f8fbfd" stroke="#cbd8e2"/>
+    <circle cx="58" cy="70" r="27" fill="#eaf5fb" stroke={oxygen ? blue : coral} strokeWidth="3"/>
+    <circle cx="58" cy="70" r="9" fill={oxygen ? blue : coral} stroke="none" className="fx-beat"/>
+    <path d="M48 70h20m-10-10v20" stroke="white" strokeWidth="2"/>
+    <path d={trace} stroke="#9db0bf" opacity=".42" strokeWidth="5"/>
+    <path d={trace} pathLength="100" className="fx-route" stroke={oxygen ? blue : coral} strokeWidth="3"/>
+    <path d="M91 38h72M91 47h42" stroke="#b4c4d0" strokeWidth="2"/>
+    {oxygen && <path d="M188 83q-10 14-10 21a10 10 0 0 0 20 0q0-7-10-21Z" fill={blue} stroke="white"/>}
   </>;
 }
 
 function SleepChart() {
   return <>
-    <g color={violet}>
-      <path d="M67 11a28 28 0 1 0 30 36Q64 51 67 11Z" fill="#bba3ea" stroke="none"/>
-      <Spark x={114} y={30}/><Spark x={144} y={14} size={.6}/><Spark x={186} y={38} size={.8}/>
-    </g>
-    {[22,35,49,33,61,43,29,49,25,20,42,64,33,47,18].map((h,i) =>
-      <rect key={i} className="fx-column" style={{ animationDelay: `-${i * .21}s` }} x={22+i*14} y={118-h} width="8" height={h} rx="4" fill={i%3 ? violet : blue} stroke="none"/>)}
-    <path d="M20 82Q47 56 77 66T139 64T220 60" stroke={ink} strokeWidth="2.5"/>
-    <circle cx="139" cy="64" r="5" fill="white" stroke={violet} strokeWidth="3"/>
+    <rect x="18" y="18" width="204" height="104" rx="18" fill="#20273a" stroke="#53617d"/>
+    <path d="M52 42a25 25 0 1 0 28 33Q50 71 52 42Z" fill="#c7b2ff" stroke="none"/>
+    <path d="M106 38h86M106 54h86M106 70h86M106 86h86" stroke="#53617d" strokeWidth="1" strokeDasharray="2 5"/>
+    {[0,1,2,3,4,5,6,7].map(i => <rect key={i} x={106+i*11} y={58 + (i%3)*12} width="9" height={8 + (i%2)*5} rx="2" fill={i%3===0 ? '#8ed8ff' : '#9d83e8'} stroke="none" className="fx-column" style={{ animationDelay: `-${i * .2}s` }}/>) }
+    <path d="M29 101Q57 83 82 93T136 88T211 94" stroke="#8ed8ff" strokeWidth="2.5" className="fx-route"/>
+    <circle cx="30" cy="101" r="3" fill="#8ed8ff" stroke="none"/>
   </>;
 }
 
@@ -160,15 +162,20 @@ function Power({ dock, ring }: { dock: boolean; ring: boolean }) {
 }
 
 function Water({ oxygen }: { oxygen: boolean }) {
+  if (!oxygen) return <>
+    <path d="M120 31c-34 0-61 17-61 39s27 39 61 39 61-17 61-39-27-39-61-39Z" fill="#f8fcfe" stroke="#6d9cb5" strokeWidth="2"/>
+    <path d="M86 55v31q34 17 68 0V55" fill="#e8f5fb" stroke="#4d9aca" strokeWidth="2"/>
+    <path d="M86 55q34 17 68 0" fill="none" stroke="#4d9aca" strokeWidth="2"/>
+    <path d="M106 70q14 8 28 0v14q-14 8-28 0Z" fill="#d4edf9" stroke="#65afd0" strokeWidth="1.5"/>
+    <path className="fx-float" d="M43 48q-10 12 0 24m154-24q10 12 0 24M64 29q-7 8 0 16m112-16q7 8 0 16" stroke="#8fc9e3" strokeWidth="2"/>
+    <circle cx="120" cy="77" r="4" fill="#4d9aca" stroke="none"/>
+  </>;
   return <>
-    <path d="M120 12Q83 60 83 77a37 37 0 1 0 74 0Q157 60 120 12Z" stroke="none" fill={oxygen ? coral : blue}/>
+    <path d="M120 12Q83 60 83 77a37 37 0 1 0 74 0Q157 60 120 12Z" stroke="none" fill={coral}/>
     <path d="M95 78q1 16 16 22" stroke="white" strokeWidth="5"/>
-    {oxygen ? <g className="fx-float" fill="white" stroke={blue} strokeWidth="3">
+    {<g className="fx-float" fill="white" stroke={blue} strokeWidth="3">
       <circle cx="156" cy="53" r="16"/><circle cx="179" cy="26" r="9"/><circle cx="180" cy="76" r="6"/>
-    </g> : <>
-      <ellipse className="fx-pulse" cx="120" cy="112" rx="81" ry="15" stroke={blue}/>
-      <path d="M57 40l-7 16m24-32-4 9m121 1-7 17m-8 12-4 9" stroke="#98c8f9" strokeWidth="5" className="fx-float"/>
-    </>}
+    </g>}
   </>;
 }
 
@@ -368,10 +375,12 @@ function Scene({ kind, title, family, productImage }: Props) {
     case 'water': case 'oxygen': return <Water oxygen={kind==='oxygen'}/>;
     case 'touch': return <Touch ring={ring} title={title} productImage={productImage}/>;
     case 'temperature': return <>
-      <path d="M104 83V28a16 16 0 0 1 32 0v55a27 27 0 1 1-32 0Z" stroke={ink} strokeWidth="4" fill="white"/>
-      <circle cx="120" cy="104" r="18" fill={coral} stroke="none"/>
-      <path className="fx-column" d="M120 105V39" stroke={coral} strokeWidth="13"/>
-      <path d="M151 28h18m-18 16h9m-9 16h18m-18 16h9" stroke={ink} strokeWidth="3"/>
+      <rect x="30" y="26" width="180" height="88" rx="22" fill="#fbfaf8" stroke="#ded5cc"/>
+      <circle cx="81" cy="70" r="31" fill="#fff4ea" stroke="#d9a37e" strokeWidth="2"/>
+      <circle cx="81" cy="70" r="22" fill="none" stroke="#efb28b" strokeWidth="2" strokeDasharray="2 5"/>
+      <path className="fx-column" d="M81 70V49" stroke="#d66b38" strokeWidth="5"/>
+      <circle cx="81" cy="70" r="7" fill="#d66b38" stroke="none"/>
+      <path d="M132 50h48M132 70h35M132 90h48" stroke="#cdbbad" strokeWidth="3" strokeLinecap="round"/>
     </>;
     case 'connected': return <>
       <path d="M84 37l65 64-30 25V14l30 25-65 64" stroke={blue} strokeWidth="7"/>
@@ -412,7 +421,10 @@ export function FeatureScene(props: Props) {
     <ProductImageContext.Provider value={props.kind !== 'colors' ? props.productImage : undefined}>
       {props.kind === 'colors' && <Finishes description={props.description} ring={props.family === 'ring'}/>}
       <svg className="fx-scene" data-symbol={props.kind} viewBox="0 0 240 140" aria-hidden="true">
-        {props.kind !== 'colors' && <Scene {...props}/>}
+        {props.kind !== 'colors' && <>
+          <g className="fx-tech-grid"><path d="M12 24h24m-12-8v16M204 116h24m-12-8v16M18 108h18m-9-9v18M204 32h18m-9-9v18"/><circle cx="36" cy="24" r="2"/><circle cx="204" cy="116" r="2"/></g>
+          <Scene {...props}/>
+        </>}
       </svg>
     </ProductImageContext.Provider>
   </WearableContext.Provider>;

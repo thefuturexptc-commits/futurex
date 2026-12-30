@@ -108,6 +108,18 @@
   #root .site-main-content .product-detail-page .product-mobile-detail[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   #root .site-main-content .product-detail-page .product-mobile-detail-body { padding: 0 12px 12px; color: #526875; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
   #root .site-main-content .product-detail-page .product-mobile-detail-body :is(a, p) { color: inherit; }
+  #root .site-main-content .product-detail-page .product-trust-disclosure--shipping {
+    border-color: #a7dfc1;
+    background: linear-gradient(135deg, #effcf5, #f8fffb);
+  }
+  #root .site-main-content .product-detail-page .product-trust-disclosure--warranty {
+    border-color: #a9d5f3;
+    background: linear-gradient(135deg, #eef8ff, #f9fcff);
+  }
+  #root .site-main-content .product-detail-page .product-trust-disclosure--shipping > summary { color: #176b48; }
+  #root .site-main-content .product-detail-page .product-trust-disclosure--warranty > summary { color: #155d8c; }
+  #root .site-main-content .product-detail-page .product-trust-disclosure--shipping .tfx-trust-tile-icon { background: #d8f4e5; color: #168052; }
+  #root .site-main-content .product-detail-page .product-trust-disclosure--warranty .tfx-trust-tile-icon { background: #dceffd; color: #176da1; }
   #root .site-main-content .product-detail-page .product-mobile-details .product-rich-description { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
   #root .site-main-content .product-detail-page .product-mobile-details .product-rich-description :is(h1, h2) { font-size: 1.1rem; line-height: 1.35; }
 }

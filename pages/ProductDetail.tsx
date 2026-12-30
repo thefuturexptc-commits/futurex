@@ -1214,7 +1214,7 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
             </div>
           );
           const mobileTile = mobileDetails && (
-            <details className="product-mobile-detail product-trust-disclosure">
+            <details className={`product-mobile-detail product-trust-disclosure product-trust-disclosure--${icon}`}>
               <summary>
                 <span className={iconChipClass(icon)}>{TRUST_TILE_ICONS[icon]}</span>
                 <span>{mobileTitle}</span>

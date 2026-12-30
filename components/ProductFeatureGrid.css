@@ -21,6 +21,7 @@
   overflow: hidden;
   background: linear-gradient(145deg, #f8f9fa, #f0f2f4);
   box-shadow: inset 0 0 0 1px #182b4010;
+  box-sizing: border-box;
 }
 .product-detail-page .fx-bento h3 {
   font-size: clamp(21px, 1.8vw, 26px) !important;
@@ -56,7 +57,7 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  width: 100%;
+  width: 92%;
   height: 100%;
   max-height: 145px;
 }
@@ -242,7 +243,7 @@
     height: clamp(80px, 27cqi, 124px);
     margin: 0;
   }
-  .fx-bento .fx-art > svg { width: 116%; max-width: none; }
+  .fx-bento .fx-art > svg { width: 88%; max-width: 88%; }
   .fx-bento .fx-clock { width: 100%; height: auto; aspect-ratio: 1; font-size: clamp(16px, 5.8cqi, 29px); padding-top: 8%; }
   .fx-bento .fx-outlet { height: 100%; }
   .fx-bento .fx-outlet img { height: 166%; }
@@ -313,6 +314,12 @@
     align-content: center;
   }
   .fx-bento[data-linked] > li:nth-child(n+7) .fx-art { margin: 0; }
+}
+@container features (width >= 1200px) {
+  .fx-bento { gap: 22px; }
+  .fx-bento > li { --pad: 30px; }
+  .fx-bento > li:nth-child(-n+2) h3 { font-size: clamp(27px, 2.2cqi, 34px) !important; }
+  .fx-bento p { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .fx-bento > li { transition: transform .25s, box-shadow .25s; }
@@ -422,6 +429,21 @@
 
 .fx-art .fx-scene { stroke: none; color: #435667; }
 .fx-diagram .fx-scene { color: #d1e8fa; max-height: 195px; }
+.fx-art:has(> .fx-scene) {
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 78% 22%, #d8efff88 0 1px, transparent 2px),
+    radial-gradient(circle at 18% 76%, #b9d8ed66 0 1px, transparent 2px),
+    linear-gradient(135deg, #f7fafc, #edf3f7);
+}
+.fx-art > .fx-scene { width: 88%; height: 88%; max-height: 132px; filter: drop-shadow(0 7px 8px #23394a1c); }
+.fx-art > .fx-scene path[stroke="#397ab8"],
+.fx-art > .fx-scene path[stroke="#337ac0"],
+.fx-art > .fx-scene path[stroke="#317abc"] {
+  filter: drop-shadow(0 0 3px #5cb7f080);
+}
+.fx-tech-grid { fill: none; stroke: #8ebbd5; stroke-width: .8; opacity: .42; stroke-dasharray: 1 5; }
+.fx-tech-grid circle { fill: #62b9e8; stroke: none; opacity: .8; }
 .fx-scene[data-symbol="gps"] { padding: 0 5%; }
 .fx-finishes { width: 100%; height: 145px; display: grid; justify-items: center; grid-template-rows: 101px 44px; }
 .fx-finishes > div { display: flex; }
