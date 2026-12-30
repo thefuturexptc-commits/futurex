@@ -3845,7 +3845,7 @@ export const ProductDetail: React.FC = () => {
                     aria-expanded={isHeroDescriptionExpanded}
                     className="mt-1.5 inline-flex min-h-8 items-center gap-1 text-xs font-bold text-[#8a6a20] transition hover:text-slate-950 sm:text-sm"
                   >
-                    {isHeroDescriptionExpanded ? 'Read less' : 'Read more'}
+                    {isHeroDescriptionExpanded ? 'Read less −' : 'Read more +'}
                     <span aria-hidden="true">{isHeroDescriptionExpanded ? '↑' : '↓'}</span>
                   </button>
                 )}
@@ -3865,7 +3865,7 @@ export const ProductDetail: React.FC = () => {
                   onClick={() => setIsHeroDescriptionExpanded((prev) => !prev)}
                   className={`${isTfxV5Band ? 'mt-1' : 'mt-1.5'} w-fit text-xs font-bold text-[#8a6a20] transition hover:text-slate-950 sm:text-sm`}
                 >
-                  {isHeroDescriptionExpanded ? 'Read Less' : 'Read More'}
+                  {isHeroDescriptionExpanded ? 'Read Less −' : 'Read More +'}
                 </button>
               </>
             )}

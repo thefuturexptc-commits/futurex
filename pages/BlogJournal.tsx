@@ -25,6 +25,7 @@ const smartBandArticleSlugs = new Set([
   'ai-meal-photo-calorie-estimation-explained',
   'tfx-vital-ai-coach-explained',
   'what-is-an-ai-smart-band',
+  'thefuturex-ai-smart-band-ai-assistant',
 ]);
 const fanArticles = fanGuideRoutes.filter(({ listedInJournal }) => listedInJournal).map(({ path, label, description }) => ({
   href: path,
@@ -55,6 +56,7 @@ export function BlogJournal({ articles, featuredImage, topics }: BlogJournalProp
       return smartBandArticleSlugs.has(article.href.split('/').filter(Boolean).pop() || '');
     }
     if (article.category === 'Bladeless Fans') {
+      if (article.href === '/blog/bladeless-tower-fans-by-price') return true;
       shownFanArticles += 1;
       return shownFanArticles <= 2;
     }

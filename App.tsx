@@ -46,6 +46,8 @@ const Signup = React.lazy(() => import('./pages/Signup').then(module => ({ defau
 const InfoPage = React.lazy(() => import('./pages/InfoPage').then(module => ({ default: module.InfoPage })));
 const OurStory = React.lazy(() => import('./pages/OurStory').then(module => ({ default: module.OurStory })));
 const BlogPostPage = React.lazy(() => import('./pages/BlogPostPage').then(module => ({ default: module.BlogPostPage })));
+const AiSmartBandBlogPage = React.lazy(() => import('./pages/AiSmartBandBlogPage').then(module => ({ default: module.AiSmartBandBlogPage })));
+const FanPriceGuidePage = React.lazy(() => import('./pages/FanPriceGuidePage').then(module => ({ default: module.FanPriceGuidePage })));
 const OfferPage = React.lazy(() => import('./pages/OfferPage').then(module => ({ default: module.OfferPage })));
 const DeleteAccount = React.lazy(() => import('./pages/DeleteAccount').then(module => ({ default: module.DeleteAccount })));
 const PrivacyPolicySection = React.lazy(() => import('./pages/PrivacyPolicySection').then(module => ({ default: module.PrivacyPolicySection })));
@@ -536,6 +538,8 @@ const App: React.FC = () => {
                       <Route path="/delete-account" element={<DeleteAccount />} />
                       <Route path="/privacy-policy-section" element={<PrivacyPolicySection />} />
                       <Route path="/blog" element={<InfoPage />} />
+                      <Route path="/blog/thefuturex-ai-smart-band-ai-assistant" element={<AiSmartBandBlogPage />} />
+                      <Route path="/blog/bladeless-tower-fans-by-price" element={<FanPriceGuidePage />} />
                       <Route path="/our-story" element={<OurStory />} />
                       <Route path="/about-us" element={<Navigate to="/info/about-us" replace />} />
                       <Route path="/about" element={<Navigate to="/info/about-us" replace />} />

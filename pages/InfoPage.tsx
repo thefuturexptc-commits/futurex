@@ -111,6 +111,7 @@ const smartBandBlogProducts = [
 ];
 
 const smartBandInternalLinks = [
+  { label: 'TheFutureX AI Smart Band: Screenless Band with AI Assistant', href: '/blog/thefuturex-ai-smart-band-ai-assistant' },
   { label: 'What Is a Smart Band?', href: '/blog/what-is-a-smart-band' },
   { label: 'Smart Band vs Smartwatch', href: '/blog/smart-band-vs-smartwatch' },
   { label: 'Benefits of Smart Bands', href: '/blog/benefits-of-smart-bands' },
@@ -178,6 +179,7 @@ const smartBandInternalLinks = [
 ];
 
 const fanBlogLinks = [
+  { label: 'Bladeless Tower Fans for Home: Worth It, Picked by Price', href: '/blog/bladeless-tower-fans-by-price' },
   { label: 'What Is a Bladeless Fan?', href: '/blog/what-is-a-bladeless-fan' },
   { label: 'Bladeless Fan vs Traditional Fan', href: '/blog/bladeless-fan-vs-traditional-fan' },
   { label: 'Benefits of Bladeless Fans', href: '/blog/benefits-of-bladeless-fans' },
@@ -6611,7 +6613,13 @@ const BlogLandingPage: React.FC = () => {
     'futurex-hot-cool-fan-comparison': fanComparisonImage,
     'bladeless-fan-gift-guide': fanGiftImage,
   };
-  const journalArticles = [...articles.values()].map((article) => {
+  const journalArticles = [...articles.values(), {
+    href: '/blog/bladeless-tower-fans-by-price',
+    title: 'Bladeless Tower Fans for Home: Worth It, Picked by Price',
+    description: 'Compare five The FutureX bladeless tower and wall fans, from the BLDC TP02 PLUS to hot and cool models, ordered by price.',
+    category: 'Bladeless Fans',
+    image: fanHeroImage,
+  }].map((article) => {
     const slug = article.href.split('/').filter(Boolean).pop() || '';
     const image = smartBandJournalImages[slug] || fanJournalImages[slug];
     return image ? { ...article, image } : article;

@@ -3,6 +3,7 @@ import { tfx5BlogPosts } from './tfx5BlogPosts.js';
 import { aeoGeoBlogPosts } from './aeoGEOBlogPosts.js';
 import { bladelessFanBlogPosts } from './bladelessFanBlogPosts.js';
 import { touchSmartRingBlogPost } from './touchSmartRingBlogPost.js';
+import { aiSmartBandBlogPost } from './aiSmartBandBlogPost.js';
 
 export type PublishedBlogPost = BlogPost & {
   image?: string;
@@ -16,6 +17,7 @@ const publishedAt = '2026-08-17T00:00:00.000Z';
 
 export const publishedBlogPosts: PublishedBlogPost[] = [
   touchSmartRingBlogPost,
+  aiSmartBandBlogPost as PublishedBlogPost,
   ...tfx5BlogPosts.map((post) => ({ ...post, status: 'published' as const })),
   ...bladelessFanBlogPosts.map((post) => ({ ...post, status: post.status as BlogPost['status'] })),
   ...aeoGeoBlogPosts.map((post) => ({ ...post, status: post.status as BlogPost['status'] })),
