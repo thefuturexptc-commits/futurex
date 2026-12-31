@@ -51,8 +51,10 @@ export const FanPriceGuidePage: React.FC = () => {
   const [catalog, setCatalog] = useState<Product[]>([]);
   useEffect(() => { getProducts().then(setCatalog).catch(() => setCatalog([])); }, []);
   useEffect(() => {
-    setSeoMetadata({ title: 'Bladeless Tower Fans for Home: Worth It, Picked by Price', exactTitle: true, description: 'Compare five The FutureX bladeless tower and wall fans by features, price, heating, cooling and room fit.', path: '/blog/bladeless-tower-fans-by-price', type: 'article' });
-    setJsonLd('fan-price-guide-json-ld', { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: 'Bladeless Tower Fans for Home: Worth It, Picked by Price', description: 'Compare five The FutureX bladeless tower and wall fans, from the BLDC TP02 PLUS to hot and cool models, ordered by price.', datePublished: '2026-12-30', mainEntityOfPage: 'https://thefuturex.in/blog/bladeless-tower-fans-by-price', publisher: { '@type': 'Organization', name: 'TheFutureX' }, about: { '@type': 'ItemList', itemListElement: fans.map(([,, ,,,, ,href], index) => ({ '@type': 'ListItem', position: index + 1, url: `https://thefuturex.in${href}` })) } });
+    const isBengaluruPage = window.location.pathname === '/blog/bladeless-tower-fans-by-price-bengaluru-karnataka-560100';
+    const canonicalPath = isBengaluruPage ? '/blog/bladeless-tower-fans-by-price-bengaluru-karnataka-560100' : '/blog/bladeless-tower-fans-by-price';
+    setSeoMetadata({ title: 'Bladeless Tower Fans for Home: Worth It, Picked by Price', exactTitle: true, description: 'Compare five The FutureX bladeless tower and wall fans by features, price, heating, cooling and room fit.', path: canonicalPath, type: 'article' });
+    setJsonLd('fan-price-guide-json-ld', { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: 'Bladeless Tower Fans for Home: Worth It, Picked by Price', description: 'Compare five The FutureX bladeless tower and wall fans, from the BLDC TP02 PLUS to hot and cool models, ordered by price.', datePublished: '2026-12-30', mainEntityOfPage: `https://thefuturex.in${canonicalPath}`, publisher: { '@type': 'Organization', name: 'TheFutureX' }, about: { '@type': 'ItemList', itemListElement: fans.map(([,, ,,,, ,href], index) => ({ '@type': 'ListItem', position: index + 1, url: `https://thefuturex.in${href}` })) } });
     return () => removeJsonLd('fan-price-guide-json-ld');
   }, []);
   const imageFor = (href: string, fallback: string) => {

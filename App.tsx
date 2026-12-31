@@ -540,6 +540,7 @@ const App: React.FC = () => {
                       <Route path="/blog" element={<InfoPage />} />
                       <Route path="/blog/thefuturex-ai-smart-band-ai-assistant" element={<AiSmartBandBlogPage />} />
                       <Route path="/blog/bladeless-tower-fans-by-price" element={<FanPriceGuidePage />} />
+                      <Route path="/blog/bladeless-tower-fans-by-price-bengaluru-karnataka-560100" element={<FanPriceGuidePage />} />
                       <Route path="/our-story" element={<OurStory />} />
                       <Route path="/about-us" element={<Navigate to="/info/about-us" replace />} />
                       <Route path="/about" element={<Navigate to="/info/about-us" replace />} />
