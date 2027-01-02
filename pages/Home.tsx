@@ -334,16 +334,6 @@ const HOME_BANNER_SLIDES: Array<{
     duration: 14000,
   },
   {
-    title: 'Smart Rings',
-    href: '/smart-rings',
-    image: '/images/smart-rings-main-banner.webp',
-    alt: 'TheFutureX smart rings collection',
-    imageWidth: 2400,
-    imageHeight: 1200,
-    aspectRatio: '2 / 1',
-    duration: 9000,
-  },
-  {
     title: 'Bladeless Fans',
     href: '/bladeless-fan',
     mediaHref: bladelessFanBanner.featuredHref,

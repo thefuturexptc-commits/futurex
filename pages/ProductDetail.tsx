@@ -9,7 +9,6 @@ import { useAuthModal } from '../context/AuthModalContext';
 import { auth } from '../services/firebaseConfig';
 import { addOfferLead, addProductNotifyRequest, addProductReview, getProductById, getProductFallbackById, getProductReviews, getProductSlug, getProducts, getUserOrders, toProductSlug, uploadFile } from '../services/backend';
 import { ProductImageCarousel } from '../components/ProductImageCarousel';
-import { ProductPageFestiveDecor } from '../components/ProductPageFestiveDecor';
 import { getYouTubeEmbed } from '../utils/youtube';
 import { ReviewPhotos } from '../components/ReviewPhotos';
 import { BandAppShowcase } from '../components/BandAppShowcase';
@@ -1087,11 +1086,11 @@ const TRUST_TILE_ICONS: Record<'shipping' | 'warranty' | 'secure' | 'exchange', 
   ),
 };
 
-const productCheckoutTrustSignals: Array<{ title: string; mobileTitle: string; text: string; icon: keyof typeof TRUST_TILE_ICONS }> = [
-  { title: 'Complimentary Delivery', mobileTitle: 'Complimentary Delivery', text: 'Free shipping across India.', icon: 'shipping' },
-  { title: 'Brand-Backed Care', mobileTitle: 'Brand-Backed Care', text: '1-year warranty assistance.', icon: 'warranty' },
-  { title: 'Pay with Confidence', mobileTitle: 'Pay with Confidence', text: 'Secure payments.', icon: 'secure' },
-  { title: 'Exchange Assistance', mobileTitle: 'Exchange Assistance', text: '7-day review for verified defects.', icon: 'exchange' },
+const productCheckoutTrustSignals: Array<{ title: string; mobileTitle: string; text: string; icon: keyof typeof TRUST_TILE_ICONS; target?: 'warranty' | 'return-refund' }> = [
+  { title: 'Free Shipping', mobileTitle: 'Free Shipping', text: 'Across India on COD and online orders.', icon: 'shipping' },
+  { title: 'TheFutureX Warranty', mobileTitle: 'TheFutureX Warranty', text: 'Warranty support from TheFutureX.', icon: 'warranty', target: 'warranty' },
+  { title: 'Secure Checkout', mobileTitle: 'Secure Checkout', text: 'Cards, UPI, COD and online payments.', icon: 'secure' },
+  { title: 'Return & Refund', mobileTitle: 'Return & Refund', text: '7-day review for verified delivery defects.', icon: 'exchange', target: 'return-refund' },
 ];
 
 const getWarrantyDisplayText = (productFamily: string) => {
@@ -1109,6 +1108,17 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
 }) => {
   const [isWarrantyExpanded, setIsWarrantyExpanded] = useState(false);
   const warrantyText = product ? getWarrantyDisplayText(productFamily) : 'Brand-backed help';
+  const warrantyAssistanceText = productFamily === 'fan' ? '1-year warranty assistance.' : '6-month warranty assistance.';
+  const trustSignals = productCheckoutTrustSignals.map((signal) => signal.icon === 'warranty'
+    ? { ...signal, text: warrantyAssistanceText, target: 'warranty' as const }
+    : signal);
+  const navigateToTrustSection = (target?: 'warranty' | 'return-refund') => {
+    if (!target) return;
+    const section = document.getElementById(target);
+    if (!section) return;
+    if (section instanceof HTMLDetailsElement) section.open = true;
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const registrationPath = product ? `/register-warranty?product=${encodeURIComponent(product.name)}` : '/register-warranty';
   const tileTitleClass = dark
     ? 'break-words text-[10px] font-semibold leading-3 text-primary-200 sm:text-xs sm:leading-normal'
@@ -1284,10 +1294,11 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
         }
       `}</style>
       <div className="product-trust-grid grid grid-cols-2 items-stretch gap-2 sm:gap-3">
-        {productCheckoutTrustSignals.map((signal, index) => {
+        {trustSignals.map((signal, index) => {
           const { title, mobileTitle, text, icon } = signal;
+          const target = signal.target;
           const isWarrantyTile = title === 'Brand warranty support';
-          const tileClass = `${tileBaseClass} ${dark ? '' : tileAccentClasses[icon]} tfx-trust-tile--${icon} ${isWarrantyTile && isWarrantyExpanded ? 'col-span-2' : ''}`;
+          const tileClass = `${tileBaseClass} ${dark ? '' : tileAccentClasses[icon]} tfx-trust-tile--${icon} ${target ? 'cursor-pointer' : ''} ${isWarrantyTile && isWarrantyExpanded ? 'col-span-2' : ''}`;
           const tileStyle = { animationDelay: `${index * 90}ms` };
           const warrantyLinks = (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1296,7 +1307,13 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
             </div>
           );
           const mobileTile = mobileDetails && (
-            <div className={`product-mobile-detail product-trust-disclosure product-trust-disclosure--${icon} ${dark ? 'border border-slate-700/80 bg-[#11151d] text-white' : ''}`}>
+            <div
+              className={`product-mobile-detail product-trust-disclosure product-trust-disclosure--${icon} ${dark ? 'border border-slate-700/80 bg-[#11151d] text-white' : ''}`}
+              onClick={() => navigateToTrustSection(target)}
+              onKeyDown={(event) => { if (target && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); navigateToTrustSection(target); } }}
+              role={target ? 'button' : undefined}
+              tabIndex={target ? 0 : undefined}
+            >
               <div className="product-trust-summary">
                 <span className={iconChipClass(icon)}>{TRUST_TILE_ICONS[icon]}</span>
                 <span>{mobileTitle}</span>
@@ -1320,7 +1337,7 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
             return (
               <React.Fragment key={title}>
                 {mobileTile}
-                <div className={desktopTileClass} style={tileStyle}>
+                <div className={desktopTileClass} style={tileStyle} onClick={() => navigateToTrustSection(target)} onKeyDown={(event) => { if (target && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); navigateToTrustSection(target); } }} role={target ? 'button' : undefined} tabIndex={target ? 0 : undefined}>
                   <div className="flex items-start gap-3">
                     <span className={iconChipClass(icon)}>{TRUST_TILE_ICONS[icon]}</span>
                     <div className="min-w-0">
@@ -1352,7 +1369,7 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
           return (
             <React.Fragment key={title}>
               {mobileTile}
-              <div className={desktopTileClass} style={tileStyle}>
+              <div className={desktopTileClass} style={tileStyle} onClick={() => navigateToTrustSection(target)} onKeyDown={(event) => { if (target && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); navigateToTrustSection(target); } }} role={target ? 'button' : undefined} tabIndex={target ? 0 : undefined}>
                 <div className="flex items-start gap-3">
                   <span className={iconChipClass(icon)}>{TRUST_TILE_ICONS[icon]}</span>
                   <div className="min-w-0">
@@ -2620,6 +2637,7 @@ export const ProductDetail: React.FC = () => {
     { key: 'faq', label: 'FAQ' },
     { key: 'warranty', label: 'Warranty Terms' },
     { key: 'return-refund', label: 'Return & Refund' },
+    { key: 'reviews', label: 'Reviews' },
   ];
   const familyProfiles = {
     band: {
@@ -3113,19 +3131,19 @@ export const ProductDetail: React.FC = () => {
       cleanBanner: true,
     },
     {
-      title: 'TFX Display Pro app-connected heart rate, blood oxygen and sleep tracking',
-      copy: '',
-      image: displayProHealthBanner,
-      imageWidth: 941,
-      imageHeight: 1672,
-      cleanBanner: true,
-    },
-    {
       title: 'TFX Display Pro multiple sports modes and real-time activity tracking',
       copy: '',
       image: displayProSportsBanner,
       imageWidth: 1024,
       imageHeight: 1536,
+      cleanBanner: true,
+    },
+    {
+      title: 'TFX Display Pro app-connected heart rate, blood oxygen and sleep tracking',
+      copy: '',
+      image: displayProHealthBanner,
+      imageWidth: 941,
+      imageHeight: 1672,
       cleanBanner: true,
     },
     {
@@ -3330,6 +3348,15 @@ export const ProductDetail: React.FC = () => {
     }
     if (key === 'description') setIsDescriptionExpanded(true);
     setActiveMobileDetailTab(key);
+    window.setTimeout(() => {
+      if (window.innerWidth >= 640) return;
+      const anchor = detailTabsAnchorRef.current;
+      const tabs = detailTabsBarRef.current;
+      if (!anchor) return;
+      const tabsHeight = tabs?.getBoundingClientRect().height || 0;
+      const top = anchor.getBoundingClientRect().top + window.scrollY - tabsHeight - 8;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }, 0);
   };
   const tfx5Showcase = (
     <img
@@ -3778,7 +3805,6 @@ export const ProductDetail: React.FC = () => {
           }`}
         >
           <div ref={productGalleryRef} className="product-festive-gallery order-1 min-w-0 max-w-full scroll-mt-28 space-y-4 overflow-hidden sm:space-y-6 lg:sticky lg:top-24 lg:order-none lg:row-span-2 lg:overflow-visible">
-            <ProductPageFestiveDecor />
             <ProductImageCarousel
               key={product.id}
               productId={product.id}
@@ -3985,10 +4011,6 @@ export const ProductDetail: React.FC = () => {
           {useMarketplaceArrangement && (
             <aside className="product-purchase-panel product-panel-in order-3 w-full min-w-0 max-w-full overflow-hidden bg-white text-left lg:col-start-2 lg:row-start-2 lg:order-none">
               <div className="product-pricing-card rounded-2xl border border-slate-100 bg-gradient-to-br from-[#f8fbfb] to-white p-4 shadow-[0_2px_14px_rgba(15,23,42,0.05)] transition-shadow duration-300 hover:shadow-[0_6px_22px_rgba(15,23,42,0.08)] sm:p-5">
-                <span className="product-festive-price-label" aria-label="Festive season offer">
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5v17M2.6 5.75l14.8 8.5M2.6 14.25l14.8-8.5M4 2.4l12 15.2M16 2.4 4 17.6" /></svg>
-                  Festive season
-                </span>
                 <div className="product-price-summary flex flex-col items-start gap-2">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     {mrp > displayedPrice && (
