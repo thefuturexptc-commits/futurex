@@ -9,10 +9,8 @@ import { useAuthModal } from '../context/AuthModalContext';
 import { auth } from '../services/firebaseConfig';
 import { addOfferLead, addProductNotifyRequest, addProductReview, getProductById, getProductFallbackById, getProductReviews, getProductSlug, getProducts, getUserOrders, toProductSlug, uploadFile } from '../services/backend';
 import { ProductImageCarousel } from '../components/ProductImageCarousel';
-import { FestiveOfferSanta } from '../components/FestiveOfferSanta';
 import { ProductPageFestiveDecor } from '../components/ProductPageFestiveDecor';
 import { getYouTubeEmbed } from '../utils/youtube';
-import { DeliveryEstimate } from '../components/DeliveryEstimate';
 import { ReviewPhotos } from '../components/ReviewPhotos';
 import { BandAppShowcase } from '../components/BandAppShowcase';
 import { ProductFeatureList, ProductSpecifications } from '../components/ProductDetailsSections';
@@ -421,11 +419,12 @@ const getSpecGroupLabel = (key: string) => {
   return 'Additional details';
 };
 
-const buildSpecGroups = (entries: Array<[string, unknown]>) => {
+const buildSpecGroups = (entries: Array<[string, unknown]>, productFamily?: string) => {
+  const isHotAndColdProduct = productFamily === 'fan';
   const order = [
     'Item details',
     'Style',
-    'Battery',
+    ...(isHotAndColdProduct ? ['Hot & Cold'] : ['Battery']),
     'Display',
     'Compatibility',
     'Connectivity',
@@ -435,7 +434,8 @@ const buildSpecGroups = (entries: Array<[string, unknown]>) => {
     'Warranty & Support',
   ];
   const grouped = entries.reduce<Record<string, Array<[string, unknown]>>>((acc, entry) => {
-    const group = getSpecGroupLabel(entry[0]);
+    const baseGroup = getSpecGroupLabel(entry[0]);
+    const group = isHotAndColdProduct && baseGroup === 'Battery' ? 'Hot & Cold' : baseGroup;
     acc[group] = [...(acc[group] || []), entry];
     return acc;
   }, {});
@@ -828,6 +828,7 @@ const FAN_PROFILES = {
     specs: {
       'Product Highlights': 'Bladeless airflow technology, adjustable airflow settings, modern tower design, quiet operation, easy maintenance, suitable for home and office use, child-friendly design, space-saving construction',
       'Suitable For': 'Homes, offices, bedrooms, living areas, and year-round indoor comfort',
+      'Power Rating': '35W (Cool) / 1450W (Hot) / 1650W (Hot)',
       Airflow: 'Smooth and uninterrupted bladeless airflow without exposed blades',
       Modes: 'Multi-season indoor comfort with adjustable airflow intensity',
       Design: 'Modern tower design with a compact, space-efficient footprint',
@@ -1046,7 +1047,7 @@ const MONITORING_PROFILES = {
   },
 };
 
-type ProductDetailTabKey = 'description' | 'features' | 'comparison' | 'more-information' | 'specs' | 'battery' | 'faq' | 'reviews';
+type ProductDetailTabKey = 'description' | 'features' | 'comparison' | 'more-information' | 'specs' | 'battery' | 'faq' | 'warranty' | 'return-refund' | 'reviews';
 
 const getCategoryPathForSchema = (category = '') => {
   const normalized = category.trim().toLowerCase();
@@ -1087,10 +1088,10 @@ const TRUST_TILE_ICONS: Record<'shipping' | 'warranty' | 'secure' | 'exchange', 
 };
 
 const productCheckoutTrustSignals: Array<{ title: string; mobileTitle: string; text: string; icon: keyof typeof TRUST_TILE_ICONS }> = [
-  { title: 'Free shipping across India', mobileTitle: 'Free shipping', text: '', icon: 'shipping' },
-  { title: 'Brand warranty support', mobileTitle: 'Brand warranty', text: 'Need help? thefuturex.ptc@gmail.com | 8530340676', icon: 'warranty' },
-  { title: 'Secure checkout', mobileTitle: 'Secure checkout', text: 'UPI, cards, wallet', icon: 'secure' },
-  { title: '7-day exchange review', mobileTitle: '7-day exchange', text: 'For verified delivery defects', icon: 'exchange' },
+  { title: 'Complimentary Delivery', mobileTitle: 'Complimentary Delivery', text: 'Free shipping across India.', icon: 'shipping' },
+  { title: 'Brand-Backed Care', mobileTitle: 'Brand-Backed Care', text: '1-year warranty assistance.', icon: 'warranty' },
+  { title: 'Pay with Confidence', mobileTitle: 'Pay with Confidence', text: 'Secure payments.', icon: 'secure' },
+  { title: 'Exchange Assistance', mobileTitle: 'Exchange Assistance', text: '7-day review for verified defects.', icon: 'exchange' },
 ];
 
 const getWarrantyDisplayText = (productFamily: string) => {
@@ -1125,7 +1126,7 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
     ? 'inline-flex items-center rounded-md bg-sky-400/20 px-2 py-0.5 text-[10px] font-semibold leading-4 text-sky-100 transition hover:bg-sky-400/30 hover:text-white'
     : 'inline-flex items-center rounded-md bg-sky-200 px-2 py-0.5 text-[10px] font-semibold leading-4 text-sky-900 transition hover:bg-sky-300 hover:text-sky-950';
   const tileBaseClass = dark
-    ? 'tfx-trust-tile min-h-[4rem] min-w-0 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2.5 text-left shadow-[0_10px_24px_rgba(0,0,0,0.12)] sm:min-h-[4.5rem] sm:px-3 sm:py-3'
+    ? 'tfx-trust-tile min-h-[4.5rem] min-w-0 cursor-pointer rounded-xl border border-slate-700/80 bg-[#11151d] px-3 py-3 text-left shadow-[0_10px_24px_rgba(0,0,0,0.3)] transition-transform active:scale-[.98] sm:min-h-[5rem] sm:px-4 sm:py-3.5'
     : 'tfx-trust-tile min-h-[4rem] min-w-0 rounded-xl border border-slate-200 bg-[#fbfaf7] px-2.5 py-2.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:min-h-[4.5rem] sm:px-3 sm:py-3';
   const tileAccentClasses: Record<keyof typeof TRUST_TILE_ICONS, string> = {
     shipping: 'border-emerald-200 bg-emerald-50/80',
@@ -1143,8 +1144,86 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
     ? 'tfx-trust-tile-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-500/15 text-primary-300'
     : `tfx-trust-tile-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconAccentClasses[icon]}`;
   return (
-    <div className="relative mt-4">
+    <div className="product-checkout-trust-block relative isolate mt-4 overflow-hidden rounded-2xl px-4 py-7 text-slate-900 sm:px-5 sm:py-8">
+      <div className="relative z-10 mx-auto mb-5 max-w-[680px] border-b border-slate-200 pb-4 text-center">
+        <h2 className="relative text-2xl font-semibold tracking-tight text-[#a9812f]">TheFutureX Promise.</h2>
+      </div>
       <style>{`
+        .product-checkout-trust-block { background: #fff !important; color: #0f172a !important; }
+        #root .site-main-content .product-detail-page .product-checkout-trust-block h2 { color: #a9812f !important; -webkit-text-fill-color: #a9812f !important; }
+        #root .site-main-content .product-detail-page .product-checkout-trust-block h2 { font-size: 24px !important; line-height: 1.2 !important; font-weight: 600 !important; letter-spacing: -.025em !important; }
+        #root .site-main-content .product-detail-page .product-checkout-trust-block > div > p { font-size: 1rem !important; font-weight: 400 !important; color: #64748b !important; -webkit-text-fill-color: #64748b !important; }
+        .product-checkout-trust-block .tfx-trust-tile { min-height: 0 !important; padding: 14px !important; background: #fff !important; border: 1px solid #e2e8f0 !important; border-radius: 14px; backdrop-filter: none; -webkit-backdrop-filter: none; color: #0f172a !important; }
+        .product-checkout-trust-block .tfx-trust-tile:hover { transform: translateY(-1px); box-shadow: none; }
+        #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile { min-height: 0 !important; padding: 14px !important; background: #fff !important; border: 1px solid #e2e8f0 !important; color: #0f172a !important; }
+        .product-checkout-trust-block .tfx-trust-tile > div { display: block !important; }
+        .product-checkout-trust-block .tfx-trust-tile-icon { width: 28px !important; height: 28px !important; margin-bottom: 8px; flex: 0 0 28px; background: transparent !important; color: #475569 !important; border-radius: 0 !important; }
+        .product-checkout-trust-block .tfx-trust-tile p:first-child { color: #0f172a !important; }
+        .product-checkout-trust-block .tfx-trust-tile p + p,
+        .product-checkout-trust-block .tfx-trust-tile a { color: #64748b !important; }
+        #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile p:first-child { color: #0f172a !important; -webkit-text-fill-color: #0f172a !important; font-weight: 500 !important; }
+        #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile p + p { color: #64748b !important; -webkit-text-fill-color: #64748b !important; font-size: 13px !important; }
+        #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile p:first-child { font-size: 16px !important; }
+        .product-checkout-trust-block .product-mobile-detail { background: #fff !important; border-color: #e2e8f0 !important; color: #0f172a !important; }
+        .product-checkout-trust-block .product-mobile-detail > summary { color: #0f172a !important; }
+        .product-checkout-trust-block .product-mobile-detail-body { color: #64748b !important; }
+        .product-checkout-trust-block { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; margin-inline: 0; }
+        .product-checkout-trust-block .product-trust-grid { width: 100%; max-width: 680px; min-width: 0; margin: 0 auto; gap: 14px 28px !important; }
+        .product-checkout-trust-block .product-mobile-detail { min-width: 0; max-width: 100%; margin-top: 0 !important; overflow: hidden; }
+        .product-checkout-trust-block .product-mobile-detail-body { min-width: 0; overflow-wrap: anywhere; }
+        .product-checkout-trust-block .product-trust-summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; color: #0f172a; font-size: 13px; font-weight: 600; line-height: 1.35; }
+        .product-checkout-trust-block .product-trust-summary .tfx-trust-tile-icon { margin-bottom: 0; }
+        @media (max-width: 767px) {
+          .product-checkout-trust-block {
+            margin-top: 14px !important;
+            padding: 22px 14px 18px !important;
+            border-radius: 16px !important;
+          }
+          .product-checkout-trust-block > div:first-child {
+            margin-bottom: 16px !important;
+            padding-bottom: 12px !important;
+          }
+          #root .site-main-content .product-detail-page .product-checkout-trust-block h2 {
+            font-size: 21px !important;
+            line-height: 1.25 !important;
+          }
+          #root .site-main-content .product-detail-page .product-checkout-trust-block > div > p {
+            font-size: 13px !important;
+            line-height: 1.45 !important;
+          }
+          .product-checkout-trust-block .product-trust-grid {
+            width: 100% !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .product-checkout-trust-block .tfx-trust-tile,
+          #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile {
+            min-height: 0 !important;
+            padding: 10px !important;
+            border-radius: 12px !important;
+          }
+          .product-checkout-trust-block .tfx-trust-tile-icon {
+            width: 24px !important;
+            height: 24px !important;
+            margin-bottom: 6px;
+          }
+          #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile p:first-child {
+            font-size: 13px !important;
+            line-height: 1.35 !important;
+          }
+          #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile p + p {
+            font-size: 11px !important;
+            line-height: 1.45 !important;
+          }
+        }
+        @media (max-width: 380px) {
+          .product-checkout-trust-block { padding-inline: 10px !important; }
+          .product-checkout-trust-block .product-trust-grid { gap: 8px !important; }
+          .product-checkout-trust-block .tfx-trust-tile,
+          #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile { padding: 10px !important; }
+          #root .site-main-content .product-detail-page .product-checkout-trust-block .tfx-trust-tile p:first-child { font-size: 13px !important; }
+          .product-checkout-trust-block > div:first-child p:last-child { max-width: 260px; margin-inline: auto; }
+        }
         .tfx-trust-tile {
           position: relative;
           overflow: hidden;
@@ -1199,6 +1278,9 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
           .tfx-trust-tile--shipping .tfx-trust-tile-icon svg,
           .tfx-trust-tile--secure .tfx-trust-tile-icon svg,
           .tfx-trust-tile--warranty .tfx-trust-tile-icon svg,
+          .tfx-trust-tile--exchange .tfx-trust-tile-icon svg {
+            animation: none;
+          }
         }
       `}</style>
       <div className="product-trust-grid grid grid-cols-2 items-stretch gap-2 sm:gap-3">
@@ -1214,11 +1296,11 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
             </div>
           );
           const mobileTile = mobileDetails && (
-            <details className={`product-mobile-detail product-trust-disclosure product-trust-disclosure--${icon}`}>
-              <summary>
+            <div className={`product-mobile-detail product-trust-disclosure product-trust-disclosure--${icon} ${dark ? 'border border-slate-700/80 bg-[#11151d] text-white' : ''}`}>
+              <div className="product-trust-summary">
                 <span className={iconChipClass(icon)}>{TRUST_TILE_ICONS[icon]}</span>
                 <span>{mobileTitle}</span>
-              </summary>
+              </div>
               <div className="product-mobile-detail-body">
                 <p>{isWarrantyTile ? warrantyText : text || 'Across India'}</p>
                 {isWarrantyTile && (
@@ -1230,7 +1312,7 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
                   </>
                 )}
               </div>
-            </details>
+            </div>
           );
           const desktopTileClass = `${tileClass} ${mobileDetails ? 'product-desktop-detail' : ''}`;
 
@@ -1641,7 +1723,7 @@ export const ProductDetail: React.FC = () => {
 
   const [activeMobileDetailTab, setActiveMobileDetailTab] = useState<ProductDetailTabKey>('more-information');
   const [activeDesktopDetailTab, setActiveDesktopDetailTab] = useState<ProductDetailTabKey>('more-information');
-  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(true);
   const [activeTfx5DescriptionTab, setActiveTfx5DescriptionTab] = useState<'description' | 'additional' | 'warranty'>('description');
   const [isTfx5DescriptionExpanded, setIsTfx5DescriptionExpanded] = useState(false);
   const [isHeroDescriptionExpanded, setIsHeroDescriptionExpanded] = useState(false);
@@ -2004,6 +2086,7 @@ export const ProductDetail: React.FC = () => {
     };
     const warrantySpecs = product ? { ...getWarrantySpecEntries(warrantyFamily), 'Warranty Period': getWarrantyDisplayText(warrantyFamily) } : {};
     const mergedSpecs: Record<string, string> = { ...baseMergedSpecs, ...warrantySpecs };
+    if (isQg830Listing) mergedSpecs.Power = '35W (Cool) to 1950W (Hot)';
     const hasModelSpec = Object.keys(mergedSpecs).some((key) => /model|sku|serial|code|item\s*no|product\s*id|pid/i.test(key));
     const specsWithModel = primaryProductModel && !hasModelSpec
       ? { 'Model Number': primaryProductModel, ...mergedSpecs }
@@ -2381,6 +2464,8 @@ export const ProductDetail: React.FC = () => {
       'description',
       'specs',
       'faq',
+      'warranty',
+      'return-refund',
       'reviews',
     ];
 
@@ -2519,6 +2604,8 @@ export const ProductDetail: React.FC = () => {
     ...(!isWallMount4319bListing ? [descriptionTab] : []),
     { key: 'specs', label: 'Specifications' },
     { key: 'faq', label: 'FAQs' },
+    { key: 'warranty', label: 'Warranty Terms' },
+    { key: 'return-refund', label: 'Return & Refund' },
     { key: 'reviews', label: 'Reviews' },
   ];
   const getDetailTabLabel = (tab: (typeof detailTabs)[number]) => {
@@ -2531,6 +2618,8 @@ export const ProductDetail: React.FC = () => {
     { key: 'specs', label: 'Specs' },
     ...(!detailedProductContent || productFamily === 'ring' ? [{ key: 'battery' as const, label: 'Battery' }] : []),
     { key: 'faq', label: 'FAQ' },
+    { key: 'warranty', label: 'Warranty Terms' },
+    { key: 'return-refund', label: 'Return & Refund' },
   ];
   const familyProfiles = {
     band: {
@@ -2882,7 +2971,7 @@ export const ProductDetail: React.FC = () => {
         ...Object.fromEntries(existingProductInformationSpecEntries),
         ...suppliedSpecs,
       })
-    : existingProductInformationSpecEntries);
+    : existingProductInformationSpecEntries, productFamily);
   const whyBuyCopy = shortDescription || (isSmartGlassesProduct
     ? `${product.name} is designed for hands-free capture, Bluetooth calling, music, voice assistant support, and everyday smart eyewear convenience in one modern frame.`
     : isTfxV5Band
@@ -3239,6 +3328,7 @@ export const ProductDetail: React.FC = () => {
         window.scrollTo({ top, behavior: 'instant' });
       }
     }
+    if (key === 'description') setIsDescriptionExpanded(true);
     setActiveMobileDetailTab(key);
   };
   const tfx5Showcase = (
@@ -3633,7 +3723,6 @@ export const ProductDetail: React.FC = () => {
                   Now {formatInrAmount(displayedPrice)}{videoOfferMrp > displayedPrice && <> · <span className="text-slate-500">MRP </span><span className="text-slate-500 line-through">{formatInrAmount(videoOfferMrp)}</span></>}
                 </p>
               </div>
-              <FestiveOfferSanta />
               <div className="mt-5 rounded-xl bg-[#f5f8ff] p-4">
                 <p className="text-sm font-black text-slate-950">Easy EMI available</p>
                 <p className="mt-1 text-xs leading-5 text-slate-600">Choose EMI at checkout to spread your payment into monthly instalments.</p>
@@ -4018,8 +4107,6 @@ export const ProductDetail: React.FC = () => {
                 </div>
               )}
 
-              <ProductCheckoutTrustBlock product={product} productFamily={productFamily} mobileDetails />
-
               <div ref={mobileCtaAnchorRef} className={`product-purchase-actions mt-5 grid min-w-0 gap-2.5 sm:grid-cols-2 ${canAdd ? 'product-purchase-actions--in-stock' : ''}`}>
                 <button
                   type="button"
@@ -4061,25 +4148,18 @@ export const ProductDetail: React.FC = () => {
                 )}
               </div>
 
+              <ProductCheckoutTrustBlock product={product} productFamily={productFamily} mobileDetails />
+
               {canAdd && (
                 <button
                   type="button"
                   onClick={() => navigate('/cart')}
-                  className="product-view-cart mt-2.5 flex w-full items-center justify-center text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 underline-offset-4 transition hover:text-slate-950 hover:underline"
+                  style={{ backgroundColor: '#0f172a', borderColor: '#0f172a', color: '#ffffff' }}
+                  className="product-view-cart mt-2.5 flex min-h-11 w-full items-center justify-center rounded-xl border !border-slate-900 !bg-slate-900 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] !text-white transition hover:!border-slate-800 hover:!bg-slate-800 hover:!text-white"
                 >
                   View Cart
                 </button>
               )}
-
-              <DeliveryEstimate warranty={getWarrantyDisplayText(productFamily)} />
-
-              <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50/70 p-3">
-                <p className="text-xs font-bold text-slate-900">Warranty terms</p>
-                <p className="mt-1 text-xs leading-5 text-slate-600">{getWarrantyDisplayText(productFamily)}. See eligibility, coverage and claim details in the full policy.</p>
-                <Link to="/info/warranty-policy" className="mt-2 inline-flex min-h-8 items-center text-xs font-bold text-sky-800 underline underline-offset-2 hover:text-slate-950">
-                  Read full warranty terms
-                </Link>
-              </div>
 
               {visibleFlipkartListings.map((listing) => (
                 <a
@@ -4123,7 +4203,7 @@ export const ProductDetail: React.FC = () => {
                 selectMobileDetailTab(tab.key);
               }}
               aria-pressed={activeMobileDetailTab === tab.key}
-              className={`product-detail-sticky-tab snap-center whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold tracking-wide transition ${
+              className={`product-detail-sticky-tab shrink-0 snap-center whitespace-nowrap border-b-2 px-3 py-3 text-xs font-semibold tracking-wide transition sm:px-4 sm:text-sm ${
                 activeMobileDetailTab === tab.key ? 'is-active border-[#a9812f]' : 'border-transparent'
               }`}
             >
@@ -4141,7 +4221,7 @@ export const ProductDetail: React.FC = () => {
                 event.preventDefault();
                 scrollToDetailSection(tab.key);
               }}
-              className={`product-detail-sticky-tab snap-center whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold tracking-wide transition sm:px-5 sm:text-base ${
+              className={`product-detail-sticky-tab shrink-0 snap-center whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold tracking-wide transition sm:px-5 sm:text-base ${
                 activeDesktopDetailTab === tab.key ? 'is-active border-[#a9812f]' : 'border-transparent'
               }`}
             >
@@ -4242,18 +4322,6 @@ export const ProductDetail: React.FC = () => {
                   {isFanMarketplacePage ? fanMarketplaceDescription : overviewSections[0]?.copy || whyBuyCopy}
                 </p>
               ))}
-              {!isTfxV5Band && (Boolean(suppliedDescriptionHtml) || isStandardBand || (shortDescription || (isFanMarketplacePage ? fanMarketplaceDescription : (overviewSections[0]?.copy || whyBuyCopy || ''))).length > 260) && (
-                <button
-                  type="button"
-                  onClick={() => setIsDescriptionExpanded((prev) => !prev)}
-                  className="flex w-full items-center justify-between border-t border-slate-200 px-3 py-2.5 text-left text-xs font-bold text-[#2874f0]"
-                >
-                  <span>{isDescriptionExpanded ? 'Read Less' : 'Read More'}</span>
-                  <svg viewBox="0 0 24 24" fill="none" className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isDescriptionExpanded ? 'rotate-180' : ''}`}>
-                    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              )}
               {isTfxV5Band && tfx5ArrangedDescription}
             </div>
           </div>
@@ -4305,6 +4373,34 @@ export const ProductDetail: React.FC = () => {
                   <summary className="cursor-pointer text-sm font-black text-slate-950">{item.q}</summary>
                   <p className="mt-3 text-xs font-semibold leading-6 text-slate-600">{item.a}</p>
                 </details>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeMobileDetailTab === 'warranty' && (
+          <div>
+            <h2 className="store-section-heading">Warranty Terms</h2>
+            <div className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-4">
+              {Object.entries(getWarrantySpecEntries(productFamily)).map(([key, value]) => (
+                <div key={key} className="py-3 first:pt-4 last:pb-4">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{formatSpecLabel(key)}</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-700">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeMobileDetailTab === 'return-refund' && (
+          <div>
+            <h2 className="store-section-heading">Return &amp; Refund</h2>
+            <div className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-4">
+              {(['Return & Refund Policy', 'Exchange For Delivery Issues'] as const).map((key) => (
+                <div key={key} className="py-3 first:pt-4 last:pb-4">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{formatSpecLabel(key)}</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-700">{getWarrantySpecEntries(productFamily)[key]}</p>
+                </div>
               ))}
             </div>
           </div>
@@ -4457,6 +4553,34 @@ export const ProductDetail: React.FC = () => {
               </details>
             ))}
           </div>
+        </div>
+      </details>
+
+      <details id="warranty" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-10 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-14">
+        <summary className="mx-auto flex max-w-5xl cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:px-5 sm:text-xl">
+          <span>Warranty Terms</span><svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 text-[#8a6a20]"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </summary>
+        <div className="mx-auto max-w-5xl divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-4 sm:px-6">
+          {Object.entries(getWarrantySpecEntries(productFamily)).map(([key, value]) => (
+            <div key={key} className="py-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{formatSpecLabel(key)}</p>
+              <p className="mt-1 text-sm leading-7 text-slate-700">{value}</p>
+            </div>
+          ))}
+        </div>
+      </details>
+
+      <details id="return-refund" className="product-scroll-section hidden scroll-mt-32 bg-white px-4 py-10 sm:block sm:scroll-mt-36 sm:px-6 lg:px-8 lg:py-14">
+        <summary className="mx-auto flex max-w-5xl cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-[#fbfaf7] px-4 py-4 font-display text-lg font-black text-slate-950 marker:hidden sm:px-5 sm:text-xl">
+          <span>Return &amp; Refund</span><svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 text-[#8a6a20]"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </summary>
+        <div className="mx-auto max-w-5xl divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-4 sm:px-6">
+          {(['Return & Refund Policy', 'Exchange For Delivery Issues'] as const).map((key) => (
+            <div key={key} className="py-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{formatSpecLabel(key)}</p>
+              <p className="mt-1 text-sm leading-7 text-slate-700">{getWarrantySpecEntries(productFamily)[key]}</p>
+            </div>
+          ))}
         </div>
       </details>
 

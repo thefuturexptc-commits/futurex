@@ -8513,6 +8513,20 @@ html.dark .product-card-action-maroon {
   border-radius: 8px !important;
 }
 
+#root .site-main-content .product-detail-page button.product-view-cart {
+  background: #0f172a !important;
+  background-color: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+#root .site-main-content .product-detail-page button.product-view-cart:hover {
+  background: #1e293b !important;
+  background-color: #1e293b !important;
+  border-color: #1e293b !important;
+  color: #ffffff !important;
+}
+
 .product-detail-page button[class*="border-[#0ea5e9]"],
 .product-detail-page button[class*="border-primary"],
 .product-detail-page button[class*="ring-primary"],

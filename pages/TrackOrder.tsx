@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
 import { getCachedOrderById, getOrderById } from '../services/backend';
 import { Order } from '../types';
+import './TrackOrder.css';
 
 type TrackingEvent = {
   status: string;
@@ -167,13 +168,13 @@ export const TrackOrder: React.FC = () => {
   }, [order?.trackingId, order?.id]);
 
   if (loadingOrder) {
-    return <div className="track-order-page tfx-standard-page min-h-screen bg-slate-50 p-8 text-center text-slate-800">Loading order tracking...</div>;
+    return <div className="track-order-page tfx-standard-page track-order-loading min-h-screen p-8 text-center text-slate-800">Loading order tracking...</div>;
   }
 
   if (!order || !orderId) {
     return (
-      <div className="track-order-page tfx-standard-page min-h-screen bg-slate-50 px-4 py-8 text-slate-950 sm:py-12">
-        <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-[0_18px_50px_rgba(15,63,70,0.08)] sm:p-8">
+      <div className="track-order-page tfx-standard-page min-h-screen px-4 py-8 text-slate-950 sm:py-12">
+        <div className="track-order-empty mx-auto mt-8 max-w-3xl rounded-2xl border p-6 text-center sm:p-8">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-[#0284c7]">TheFutureX Shipment Tracker</p>
           <h1 className="mt-3 text-2xl font-black sm:text-4xl">{orderId ? 'Order not found' : 'Track your order'}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">
@@ -202,8 +203,8 @@ export const TrackOrder: React.FC = () => {
   const progress = deriveProgress(status);
 
   return (
-    <div className="track-order-page tfx-standard-page min-h-screen bg-slate-50 px-3 py-6 text-slate-950 sm:px-5 sm:py-10">
-      <div className="mx-auto w-full max-w-5xl rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_24px_70px_rgba(15,63,70,0.10)] sm:p-7">
+    <div className="track-order-page tfx-standard-page min-h-screen px-3 py-6 text-slate-950 sm:px-5 sm:py-10">
+      <div className="track-order-shell mx-auto w-full max-w-5xl rounded-3xl border p-4 sm:p-7">
         <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.22em] text-[#0284c7]">TheFutureX Shipment Tracker</p>
@@ -230,7 +231,7 @@ export const TrackOrder: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="track-order-progress mt-6 rounded-2xl border p-4 sm:p-5">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-[#0284c7]">Delivery Progress</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {progress.map((step, idx) => (
@@ -244,7 +245,7 @@ export const TrackOrder: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="track-order-activity mt-6 rounded-2xl border p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-[#0284c7]">Recent Tracking Activity</p>
             {trackingLoading && <span className="text-xs font-bold text-cyan-700">Refreshing...</span>}

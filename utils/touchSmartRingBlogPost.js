@@ -26,6 +26,8 @@ The ring brings together heart rate monitoring, SpO₂ tracking, sleep insights,
 
 ![TheFutureX Touch Smart Ring feature overview showing health tracking, touch control, IP68 resistance, battery life and Bluetooth connectivity](/images/futurex-touch-smart-ring-features.png)
 
+[[youtube:f5zukJekkMg]]
+
 ## A smarter way to wear technology
 
 The Touch Smart Ring combines a compact wearable design with touch control and app-connected tracking. Its ring form sits close to the finger, leaving the wrist free for other accessories and making it easy to keep the device part of an everyday routine.

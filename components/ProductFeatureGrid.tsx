@@ -303,3 +303,4 @@ export function ProductFeatureGrid({ features, fanImage, images = [], family = '
     </div>}
   </div>;
 }
+

@@ -28,7 +28,7 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({ current }) => 
                   className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${
                     active ? 'bg-primary-600 text-white' : 'bg-gray-200 text-gray-600 dark:bg-white/10 dark:text-gray-400'
                   }`}
-                >
+                > 
                   {idx + 1}
                 </div>
                 <span

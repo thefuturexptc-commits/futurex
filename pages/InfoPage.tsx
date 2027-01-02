@@ -6408,7 +6408,7 @@ None of this is visible in a product photo, but it is the difference between an 
   'smart-ring-with-display-guide': {
     slug: 'smart-ring-with-display-guide',
     eyebrow: 'Smart Rings',
-    title: 'The FutureX TFX Display Pro: A Smart Ring With a Screen',
+    title: 'TheFutureX TFX Display Pro: A Smart Ring With a Screen',
     description: 'The FutureX TFX Display Pro (Q11) is a smart ring with a built-in OLED touch screen. It tracks heart rate, SpO₂, HRV, temperature, sleep and daily activity, syncs with the Qring app on Android and iOS, and runs for about 4–5 days per charge.',
     seoTitle: 'The FutureX TFX Display Pro: A Smart Ring With a Screen',
     seoDescription: 'What the TFX Display Pro Smart Ring shows, what it tracks, how to rotate the screen, battery life, charging, sizes and FAQs.',
@@ -6616,7 +6616,7 @@ const BlogLandingPage: React.FC = () => {
   const journalArticles = [...articles.values(), {
     href: '/blog/bladeless-tower-fans-by-price',
     title: 'Bladeless Tower Fans for Home: Worth It, Picked by Price',
-    description: 'Compare five The FutureX bladeless tower and wall fans, from the BLDC TP02 PLUS to hot and cool models, ordered by price.',
+    description: 'Compare five TheFutureX bladeless tower and wall fans, from the BLDC TP02 PLUS to hot and cool models, ordered by price.',
     category: 'Bladeless Fans',
     image: fanHeroImage,
   }].map((article) => {

@@ -334,10 +334,10 @@ const HOME_BANNER_SLIDES: Array<{
     duration: 14000,
   },
   {
-    title: 'Christmas Offers',
+    title: 'Smart Rings',
     href: '/smart-rings',
-    image: '/images/tfx-christmas-home-banner.webp',
-    alt: 'TheFutureX Christmas banner featuring smart rings, a hair dryer and smart bands',
+    image: '/images/smart-rings-main-banner.webp',
+    alt: 'TheFutureX smart rings collection',
     imageWidth: 2400,
     imageHeight: 1200,
     aspectRatio: '2 / 1',

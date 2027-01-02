@@ -11,7 +11,6 @@ import { Header } from './components/Header';
 import { CartDrawer } from './components/CartDrawer';
 import { AuthModalProvider } from './context/AuthModalContext';
 import { SiteFooter } from './components/SiteFooter';
-import { ChristmasSnowfall } from './components/ChristmasSnowfall';
 import { FloatingContactRail } from './components/FloatingContactRail';
 import { LoadingFallback } from './components/LoadingFallback';
 import { CartRecoverySync } from './components/CartReminder';
@@ -87,13 +86,6 @@ const ScrollToTop: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pathname]);
   return null;
-};
-
-const RouteSnowfall: React.FC = () => {
-  const { pathname } = useLocation();
-  const isJournalRoute = pathname === '/blog' || pathname.startsWith('/blog/');
-  const isProductRoute = pathname.startsWith('/product/');
-  return pathname === '/' || isJournalRoute || isProductRoute ? null : <ChristmasSnowfall />;
 };
 
 // ✅ Fires PageView on every route change
@@ -489,7 +481,6 @@ const App: React.FC = () => {
               <CartRecoverySync />
               <OrderSourceTracker />
               <div ref={siteShellRef} className="flex flex-col min-h-screen text-gray-100 bg-dark-bg transition-colors duration-300 relative overflow-x-hidden">
-                <RouteSnowfall />
                 <Header />
                 <CartDrawer />
                 <main className="site-main-content flex-grow">

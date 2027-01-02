@@ -1,0 +1,116 @@
+.track-order-page {
+  --track-ink: #102a35;
+  --track-muted: #64747c;
+  --track-line: #dce7e9;
+  --track-accent: #087481;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #eef7f7 0%, #f8fbfb 45%, #f4f7fb 100%) !important;
+  color: var(--track-ink) !important;
+  padding-top: 7.25rem !important;
+}
+
+.track-order-page::before,
+.track-order-page::after {
+  position: absolute;
+  z-index: -1;
+  width: 28rem;
+  height: 28rem;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+  filter: blur(4px);
+}
+
+.track-order-page::before {
+  top: 8rem;
+  right: -12rem;
+  background: rgb(114 205 211 / 15%);
+}
+
+.track-order-page::after {
+  bottom: -14rem;
+  left: -12rem;
+  background: rgb(180 205 230 / 18%);
+}
+
+.track-order-loading {
+  display: grid;
+  min-height: 70vh;
+  place-items: center;
+  font-weight: 600;
+}
+
+.track-order-shell,
+.track-order-empty {
+  border-color: rgb(208 225 228 / 85%) !important;
+  background: rgb(255 255 255 / 90%) !important;
+  box-shadow: 0 24px 70px rgb(15 63 70 / 10%);
+  backdrop-filter: blur(16px);
+}
+
+.track-order-shell > div:first-child {
+  border-color: var(--track-line) !important;
+}
+
+.track-order-page h1,
+.track-order-page h2,
+.track-order-page h3 {
+  color: var(--track-ink) !important;
+  letter-spacing: -.035em;
+}
+
+.track-order-page .text-slate-600,
+.track-order-page .text-slate-500 {
+  color: var(--track-muted) !important;
+}
+
+.track-order-progress,
+.track-order-activity {
+  border-color: var(--track-line) !important;
+  background: rgb(255 255 255 / 74%) !important;
+  box-shadow: 0 10px 30px rgb(15 63 70 / 4%);
+}
+
+.track-order-progress > p,
+.track-order-activity > div:first-child > p {
+  color: var(--track-accent) !important;
+}
+
+.track-order-page .track-order-action,
+.track-order-page .holi-btn-outline {
+  color: var(--track-ink) !important;
+  background: #fff !important;
+  border-color: #c7d9dc !important;
+}
+
+.track-order-page .track-order-action:hover,
+.track-order-page .holi-btn-outline:hover {
+  color: var(--track-accent) !important;
+  border-color: var(--track-accent) !important;
+  background: #f2fbfb !important;
+}
+
+.track-order-page .holi-btn-primary {
+  background: var(--track-accent) !important;
+  border-color: var(--track-accent) !important;
+  color: #fff !important;
+  box-shadow: 0 12px 26px rgb(8 116 129 / 20%) !important;
+}
+
+.track-order-page .holi-btn-primary:hover {
+  background: #075e68 !important;
+  border-color: #075e68 !important;
+}
+
+.track-order-page .track-order-activity [class*='bg-slate-50'] {
+  background: #f5f9fa !important;
+  border-color: var(--track-line) !important;
+}
+
+@media (max-width: 640px) {
+  .track-order-page {
+    padding-top: 5.75rem !important;
+  }
+}

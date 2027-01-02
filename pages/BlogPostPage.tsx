@@ -75,6 +75,26 @@ const renderArticleContent = (content: string, productHref?: string) => {
       index += 1;
       continue;
     }
+    const youtube = line.match(/^\[\[youtube:([A-Za-z0-9_-]+)\]\]$/);
+    if (youtube) {
+      blocks.push(
+        <figure key={`youtube-${index}`} className="my-10 overflow-hidden rounded-2xl border border-[#17130f1a] bg-[#17130f] shadow-[0_18px_40px_rgba(23,19,15,0.12)]">
+          <div className="aspect-video">
+            <iframe
+              className="h-full w-full"
+              src={`https://www.youtube-nocookie.com/embed/${youtube[1]}?playsinline=1&rel=0`}
+              title="TheFutureX Touch Smart Ring video"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+          <figcaption className="px-4 py-3 text-sm text-[#e8dfd2]">TheFutureX Touch Smart Ring</figcaption>
+        </figure>
+      );
+      index += 1;
+      continue;
+    }
     if (line.startsWith('### ')) {
       blocks.push(<h3 id={headingId(line.slice(4), index)} key={`subheading-${index}`} className="mt-8 text-xl font-semibold">{renderInline(line.slice(4), `subheading-${index}`)}</h3>);
       index += 1;

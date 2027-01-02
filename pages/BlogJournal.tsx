@@ -76,18 +76,18 @@ export function BlogJournal({ articles, featuredImage, topics }: BlogJournalProp
     <main className="blog-journal">
       <div className="blog-journal__wrap">
         <header className="blog-journal__intro">
-          <p className="blog-journal__eyebrow">Learn with TheFutureX</p>
+          <p className="blog-journal__eyebrow">TheFutureX Journal</p>
           <h1>TheFutureX Journal</h1>
-          <p>Clear, practical guides to help you understand your devices, compare your options, and get more from the technology you use every day.</p>
+          <p>Thoughtful, practical guides to help you understand your devices, compare your options, and make more of the technology you use every day.</p>
         </header>
 
         <section className="blog-journal__topics" aria-labelledby="journal-topics-heading">
           <div className="blog-journal__topics-heading">
             <div>
-              <p className="blog-journal__eyebrow">Browse by category</p>
-              <h2 id="journal-topics-heading">Choose what you want to learn</h2>
+              <p className="blog-journal__eyebrow">Browse the collection</p>
+              <h2 id="journal-topics-heading">Find your next guide</h2>
             </div>
-            <p>Each category brings together practical explainers, comparisons, and everyday tips.</p>
+            <p>Explore clear explainers, considered comparisons, and useful everyday advice.</p>
           </div>
           <div className="blog-journal__topic-grid">
             {topics.map((item, index) => (
@@ -108,8 +108,8 @@ export function BlogJournal({ articles, featuredImage, topics }: BlogJournalProp
                   <span className="blog-journal__topic-card-index">0{index + 1}</span>
                   <strong>{item.label}</strong>
                   <span className="blog-journal__topic-card-bottom">
-                    <span>{articleCountForTopic(item.label)} guides</span>
-                    <span className="blog-journal__topic-card-cta">Explore <span aria-hidden="true">&rarr;</span></span>
+                    <span>{articleCountForTopic(item.label)} {articleCountForTopic(item.label) === 1 ? 'guide' : 'guides'}</span>
+                    <span className="blog-journal__topic-card-cta">View guides <span aria-hidden="true">&rarr;</span></span>
                   </span>
                 </span>
               </button>
@@ -119,9 +119,12 @@ export function BlogJournal({ articles, featuredImage, topics }: BlogJournalProp
 
         <section className="blog-journal__library" aria-labelledby="article-library-heading" ref={libraryRef}>
           <div className="blog-journal__library-heading">
-            <h2 id="article-library-heading">Explore learning guides</h2>
+            <div>
+              <p className="blog-journal__eyebrow">The guide library</p>
+              <h2 id="article-library-heading">Explore all guides</h2>
+            </div>
             <label className="blog-journal__search">
-              <span>Find a topic</span>
+              <span>Search the journal</span>
               <input
                 type="search"
                 placeholder="Try battery life or sleep tracking"
@@ -145,7 +148,7 @@ export function BlogJournal({ articles, featuredImage, topics }: BlogJournalProp
           </div>
 
           <p className="blog-journal__results" role="status">
-            {matchingArticles.length} {matchingArticles.length === 1 ? 'article' : 'articles'}
+            {matchingArticles.length} {matchingArticles.length === 1 ? 'guide' : 'guides'}
           </p>
 
           {matchingArticles.length > 0 ? (
@@ -159,14 +162,14 @@ export function BlogJournal({ articles, featuredImage, topics }: BlogJournalProp
                     <p className="blog-journal__topic">{article.category}</p>
                     <h3>{article.title}</h3>
                     <p className="blog-journal__summary">{article.description}</p>
-                    <span className="blog-journal__read-link" aria-hidden="true">Read this guide <span>&rarr;</span></span>
+                    <span className="blog-journal__read-link" aria-hidden="true">Read guide <span>&rarr;</span></span>
                   </div>
                 </Link>
               ))}
             </div>
           ) : (
             <div className="blog-journal__empty">
-              <h3>No articles found</h3>
+              <h3>No guides found</h3>
               <p>Try another search or choose a different topic.</p>
               <button type="button" onClick={() => { setQuery(''); setTopic('All topics'); setLimit(pageSize); }}>
                 Clear filters
@@ -176,7 +179,7 @@ export function BlogJournal({ articles, featuredImage, topics }: BlogJournalProp
 
           {matchingArticles.length > limit && (
             <div className="blog-journal__more">
-              <button type="button" onClick={() => setLimit((current) => current + pageSize)}>Show more articles</button>
+              <button type="button" onClick={() => setLimit((current) => current + pageSize)}>Show more guides</button>
             </div>
           )}
         </section>
