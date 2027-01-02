@@ -1100,11 +1100,18 @@ const getWarrantyDisplayText = (productFamily: string) => {
   return '6-month limited warranty';
 };
 
-const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: string; dark?: boolean; mobileDetails?: boolean }> = ({
+const ProductCheckoutTrustBlock: React.FC<{
+  product?: Product;
+  productFamily?: string;
+  dark?: boolean;
+  mobileDetails?: boolean;
+  onNavigateToTrustSection?: (target: 'warranty' | 'return-refund') => void;
+}> = ({
   product,
   productFamily = 'wearable',
   dark = false,
   mobileDetails = false,
+  onNavigateToTrustSection,
 }) => {
   const [isWarrantyExpanded, setIsWarrantyExpanded] = useState(false);
   const warrantyText = product ? getWarrantyDisplayText(productFamily) : 'Brand-backed help';
@@ -1114,6 +1121,10 @@ const ProductCheckoutTrustBlock: React.FC<{ product?: Product; productFamily?: s
     : signal);
   const navigateToTrustSection = (target?: 'warranty' | 'return-refund') => {
     if (!target) return;
+    if (onNavigateToTrustSection) {
+      onNavigateToTrustSection(target);
+      return;
+    }
     const section = document.getElementById(target);
     if (!section) return;
     if (section instanceof HTMLDetailsElement) section.open = true;
@@ -3316,6 +3327,10 @@ export const ProductDetail: React.FC = () => {
     <ProductPaymentOfferOptions product={product} price={displayedPrice || salePrice} dark />
   ) : null;
   const scrollToDetailSection = (key: ProductDetailTabKey) => {
+    if (window.innerWidth < 640) {
+      selectMobileDetailTab(key);
+      return;
+    }
     if (window.innerWidth >= 640) setActiveDesktopDetailTab(key);
     window.setTimeout(() => {
       const element = document.getElementById(key);
@@ -4170,7 +4185,12 @@ export const ProductDetail: React.FC = () => {
                 )}
               </div>
 
-              <ProductCheckoutTrustBlock product={product} productFamily={productFamily} mobileDetails />
+              <ProductCheckoutTrustBlock
+                product={product}
+                productFamily={productFamily}
+                mobileDetails
+                onNavigateToTrustSection={target => scrollToDetailSection(target)}
+              />
 
               {canAdd && (
                 <button

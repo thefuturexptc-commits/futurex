@@ -6,7 +6,6 @@ import type { Product } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { addOfferLead, getProductSlug } from '../services/backend';
-import { WearableFinder } from '../components/WearableFinder';
 import { formatInrAmount, getAutomaticOfferItemPricing } from '../utils/coupons';
 import { getCatalogMrp, isMegaPriceDropProduct } from '../utils/catalogPricing.js';
 import { bladelessFanBanner, smartRingBanner } from '../utils/collectionBanners';
@@ -1296,7 +1295,6 @@ export const Home: React.FC = () => {
 
       <InfluencerVideos />
 
-      <WearableFinder />
       <section className="store-guides-section px-4 text-slate-950" aria-labelledby="home-guides-heading">
         <div className="store-guides-card">
           <div>
